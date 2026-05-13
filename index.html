@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>China Power Supercycle — Value Chain Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --bg-0:#060912;--bg-1:#0b1020;--bg-2:#11182f;--bg-3:#1a2245;
+  --line:rgba(120,160,240,0.12);--line-strong:rgba(120,160,240,0.28);
+  --text-0:#f1f5ff;--text-1:#c9d3eb;--text-2:#8b97b8;--text-3:#5b6789;
+  --accent:#00d9ff;--accent-dim:#00a6c4;
+  --gold:#ffb84d;--bull:#34d399;--bear:#f87171;--warn:#fbbf24;
+  --purple:#a78bfa;--pink:#f472b6;
+  --grid-blue:#3b82f6;--grid-green:#10b981;--grid-amber:#f59e0b;--grid-red:#ef4444;
+  --shadow-glow:0 0 24px rgba(0,217,255,0.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{font-family:'Inter',sans-serif;background:var(--bg-0);color:var(--text-1);font-size:14px;line-height:1.55;overflow-x:hidden;position:relative;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 10% 0%,rgba(0,217,255,0.08) 0%,transparent 50%),radial-gradient(ellipse 80% 60% at 90% 100%,rgba(167,139,250,0.05) 0%,transparent 50%);pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(120,160,240,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,240,0.04) 1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(ellipse 70% 60% at 50% 50%,#000 0%,transparent 80%);-webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 50%,#000 0%,transparent 80%);pointer-events:none;z-index:0}
+.wrap{max-width:1500px;margin:0 auto;padding:0 32px;position:relative;z-index:1}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:100;background:rgba(6,9,18,0.85);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.nav-inner{max-width:1500px;margin:0 auto;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;gap:32px}
+.nav-brand{display:flex;align-items:center;gap:12px}
+.brand-tile{width:36px;height:36px;background:linear-gradient(135deg,#00d9ff 0%,#3b82f6 100%);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#0b1020;font-size:15px;box-shadow:0 4px 12px rgba(0,217,255,0.35)}
+.brand-name{font-weight:800;font-size:15px;color:var(--text-0);letter-spacing:-0.01em}
+.brand-sub{font-size:11px;color:var(--text-3);font-weight:500;text-transform:uppercase;letter-spacing:0.08em}
+.nav-links{display:flex;gap:4px;flex-wrap:wrap}
+.nav-links a{color:var(--text-2);text-decoration:none;font-size:13px;font-weight:500;padding:7px 11px;border-radius:6px;transition:all 0.2s}
+.nav-links a:hover{color:var(--accent);background:rgba(0,217,255,0.06)}
+.nav-ticker{display:flex;align-items:center;gap:14px;font-family:'JetBrains Mono',monospace;font-size:12px}
+.nav-ticker .sym{color:var(--text-3);font-weight:500}
+.nav-ticker .px{color:var(--text-0);font-weight:700}
+.nav-ticker .chg{font-weight:600}
+.chg.up{color:var(--bull)}.chg.dn{color:var(--bear)}
+@media (max-width:1024px){.nav-ticker{display:none}.nav-links{font-size:12px}}
+
+/* SECTION FRAME */
+section{padding:56px 32px;position:relative}
+section.hero{padding:48px 32px 32px}
+.section-kicker{font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:0.15em;border-left:2px solid var(--accent);padding-left:10px;margin-bottom:14px;display:inline-block}
+.section-title{font-size:36px;font-weight:800;color:var(--text-0);letter-spacing:-0.025em;line-height:1.15;margin-bottom:14px}
+.section-subtitle{font-size:15px;color:var(--text-2);max-width:820px;margin-bottom:32px;line-height:1.65}
+
+/* HERO */
+.hero-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:36px;align-items:start}
+.hero-title{font-size:54px;font-weight:900;color:var(--text-0);line-height:1.05;letter-spacing:-0.035em;margin-bottom:20px}
+.gradient-text{background:linear-gradient(135deg,#00d9ff 0%,#3b82f6 60%,#a78bfa 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.hero-tag{display:inline-flex;align-items:center;gap:8px;background:rgba(0,217,255,0.08);border:1px solid rgba(0,217,255,0.25);padding:6px 14px;border-radius:100px;font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:18px}
+.hero-tag .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.hero-lede{font-size:16px;color:var(--text-1);line-height:1.7;margin-bottom:24px;max-width:680px}
+.hero-lede strong{color:var(--text-0);font-weight:700}
+.hero-lede .acc{color:var(--accent);font-weight:600}
+.hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px}
+.stat-card{background:linear-gradient(135deg,rgba(17,24,47,0.6),rgba(11,16,32,0.6));border:1px solid var(--line);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0.4}
+.stat-label{font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.08em;font-weight:600;margin-bottom:6px}
+.stat-value{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:800;color:var(--text-0);line-height:1.1}
+.stat-unit{font-size:13px;color:var(--text-2);font-weight:500;margin-left:3px}
+.stat-chg{font-size:11px;font-weight:600;margin-top:4px}
+.tv-panel{background:rgba(11,16,32,0.6);border:1px solid var(--line);border-radius:16px;padding:14px;height:520px;display:flex;flex-direction:column}
+.tv-header{display:flex;justify-content:space-between;align-items:center;padding:0 4px 12px;border-bottom:1px solid var(--line)}
+.tv-title{font-size:13px;font-weight:700;color:var(--text-0)}
+.tv-sub{font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.08em}
+.tv-container{flex:1;min-height:0;margin-top:10px}
+#tv-widget{width:100%;height:100%}
+@media (max-width:1024px){.hero-grid{grid-template-columns:1fr}.hero-title{font-size:40px}.hero-stats{grid-template-columns:repeat(2,1fr)}}
+
+/* BOTTLENECK STRIP */
+.bottleneck-strip{margin-top:36px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.bn-card{background:linear-gradient(135deg,rgba(17,24,47,0.7),rgba(11,16,32,0.7));border:1px solid var(--line);border-radius:14px;padding:18px;position:relative;transition:all 0.3s;cursor:pointer}
+.bn-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 0 24px rgba(0,217,255,0.15)}
+.bn-num{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--accent);margin-bottom:6px}
+.bn-title{font-size:14px;font-weight:700;color:var(--text-0);margin-bottom:8px;line-height:1.3}
+.bn-play{font-size:11px;color:var(--text-2);line-height:1.45}
+.bn-play strong{color:var(--gold);font-weight:600}
+.bn-severity{display:flex;gap:3px;margin-top:10px}
+.bn-dot{width:6px;height:6px;border-radius:50%;background:rgba(120,160,240,0.2)}
+.bn-dot.on{background:var(--accent)}
+@media (max-width:1024px){.bottleneck-strip{grid-template-columns:repeat(2,1fr)}}
+
+/* PRIMER */
+.primer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px}
+.primer-card{background:linear-gradient(135deg,rgba(17,24,47,0.55),rgba(11,16,32,0.55));border:1px solid var(--line);border-radius:14px;padding:22px;transition:all 0.3s}
+.primer-card:hover{border-color:var(--line-strong);transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,0,0,0.3)}
+.primer-icon{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,rgba(0,217,255,0.15),rgba(59,130,246,0.15));display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:14px;border:1px solid rgba(0,217,255,0.2)}
+.primer-tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;color:var(--accent);letter-spacing:0.08em;margin-bottom:6px}
+.primer-h{font-size:17px;font-weight:700;color:var(--text-0);margin-bottom:10px;line-height:1.25}
+.primer-p{font-size:13px;color:var(--text-1);line-height:1.6}
+.primer-p strong{color:var(--text-0);font-weight:600}
+.primer-p .acc{color:var(--accent);font-weight:600}
+
+/* FLOW DIAGRAM */
+.flow-canvas{background:linear-gradient(135deg,rgba(17,24,47,0.4),rgba(11,16,32,0.4));border:1px solid var(--line);border-radius:18px;padding:32px;position:relative}
+.flow-main{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;align-items:stretch;margin-bottom:20px}
+.flow-step{background:linear-gradient(135deg,rgba(17,24,47,0.85),rgba(11,16,32,0.85));border:1px solid var(--line);border-radius:12px;padding:16px;text-decoration:none;color:inherit;transition:all 0.3s;display:flex;flex-direction:column;justify-content:space-between;min-height:140px}
+.flow-step:hover{border-color:var(--accent);box-shadow:0 0 24px rgba(0,217,255,0.15);transform:translateY(-2px)}
+.flow-step .layer-tag{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent);font-weight:700;letter-spacing:0.08em;margin-bottom:6px}
+.flow-step .step-name{font-size:14px;color:var(--text-0);font-weight:700;line-height:1.25;margin-bottom:6px}
+.flow-step .step-sub{font-size:11px;color:var(--text-2);line-height:1.45;margin-bottom:8px}
+.flow-step .step-key{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--gold);font-weight:600}
+.flow-side{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.flow-bridge{background:linear-gradient(135deg,rgba(167,139,250,0.08),rgba(0,217,255,0.05));border:1px solid rgba(167,139,250,0.25);border-radius:12px;padding:16px;text-decoration:none;color:inherit;transition:all 0.3s;min-height:130px;display:flex;flex-direction:column;justify-content:space-between}
+.flow-bridge.demand{border-color:rgba(52,211,153,0.25);background:linear-gradient(135deg,rgba(52,211,153,0.08),rgba(0,217,255,0.05))}
+.flow-bridge.buyer{border-color:rgba(255,184,77,0.25);background:linear-gradient(135deg,rgba(255,184,77,0.08),rgba(0,217,255,0.05))}
+.flow-bridge:hover{transform:translateY(-2px);box-shadow:0 0 24px rgba(167,139,250,0.15)}
+.flow-bridge.demand:hover{box-shadow:0 0 24px rgba(52,211,153,0.15)}
+.flow-bridge.buyer:hover{box-shadow:0 0 24px rgba(255,184,77,0.15)}
+.flow-arrow-row{display:flex;justify-content:center;align-items:center;margin:8px 0;font-size:18px;color:var(--accent);font-family:'JetBrains Mono',monospace;letter-spacing:0.3em;opacity:0.7}
+@media (max-width:1024px){.flow-main{grid-template-columns:repeat(2,1fr)}.flow-side{grid-template-columns:1fr}}
+
+/* SPOTLIGHT */
+.spotlight{background:linear-gradient(135deg,rgba(0,217,255,0.08),rgba(167,139,250,0.05));border:1px solid rgba(0,217,255,0.25);border-radius:14px;padding:18px 22px;margin:24px 0;font-size:14px;color:var(--text-1);line-height:1.65}
+.spotlight strong{color:var(--accent);font-weight:700}
+.spotlight .src{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-3);margin-top:6px;display:block}
+
+/* LAYER SECTION */
+.layer-block{margin-bottom:48px}
+.layer-head{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 24px;background:linear-gradient(135deg,rgba(17,24,47,0.6),rgba(11,16,32,0.6));border:1px solid var(--line);border-radius:14px 14px 0 0;border-bottom:none}
+.layer-tag-big{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--accent);padding:6px 12px;background:rgba(0,217,255,0.1);border-radius:8px;border:1px solid rgba(0,217,255,0.25)}
+.layer-name{font-size:24px;font-weight:800;color:var(--text-0);letter-spacing:-0.02em;flex:1;margin-left:18px}
+.layer-tagline{font-size:12px;color:var(--text-2);font-weight:500}
+.bn-flag{padding:6px 12px;border-radius:100px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;display:flex;align-items:center;gap:6px}
+.bn-flag.bn-yes{background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.35);color:var(--bear)}
+.bn-flag.bn-pull{background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.35);color:var(--purple)}
+.bn-flag.bn-buyer{background:rgba(255,184,77,0.12);border:1px solid rgba(255,184,77,0.35);color:var(--gold)}
+.bn-flag.bn-supply{background:rgba(52,211,153,0.12);border:1px solid rgba(52,211,153,0.35);color:var(--bull)}
+.layer-body{background:linear-gradient(135deg,rgba(11,16,32,0.5),rgba(17,24,47,0.3));border:1px solid var(--line);border-top:none;border-radius:0 0 14px 14px;padding:24px}
+.layer-context{font-size:14px;color:var(--text-1);line-height:1.7;margin-bottom:20px}
+.layer-context strong{color:var(--text-0)}
+.layer-context .acc{color:var(--accent)}
+
+/* NAME TABLE */
+.name-table{width:100%;border-collapse:collapse;font-size:13px}
+.name-table thead th{background:rgba(0,0,0,0.25);color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;font-size:10px;padding:11px 12px;text-align:left;border-bottom:1px solid var(--line)}
+.name-table tbody td{padding:13px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.name-table tbody tr:hover td{background:rgba(0,217,255,0.04)}
+.name-cell strong{color:var(--text-0);font-weight:700;font-size:13.5px;display:block}
+.name-cell .tkr{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-3);margin-top:2px;display:block}
+.role-cell{color:var(--text-1);font-size:12.5px;line-height:1.4}
+.role-cell .acc{color:var(--accent);font-weight:600}
+.role-cell .gold{color:var(--gold);font-weight:600}
+.torque-cell{min-width:240px}
+.torque-row{display:flex;align-items:center;gap:8px;margin-bottom:3px;font-size:11px;font-family:'JetBrains Mono',monospace}
+.torque-row:last-child{margin-bottom:0}
+.torque-label{width:36px;color:var(--text-3);font-weight:700}
+.torque-dots{display:flex;gap:3px}
+.t-dot{width:7px;height:7px;border-radius:50%;background:rgba(120,160,240,0.15)}
+.t-dot.ol{background:var(--accent)}
+.t-dot.ms{background:var(--purple)}
+.t-dot.rr{background:var(--gold)}
+.t-dot.off{background:rgba(120,160,240,0.15)}
+.torque-num{margin-left:6px;color:var(--text-2);font-weight:600}
+.pick-cell{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-2)}
+.pick-cell .yes{color:var(--bull);font-weight:700}
+.pick-cell .star{color:var(--gold);font-weight:700}
+
+/* CHART CONTAINER */
+.chart-container{position:relative;height:340px;background:rgba(11,16,32,0.4);border:1px solid var(--line);border-radius:12px;padding:18px}
+.chart-container.tall{height:440px}
+.chart-container.short{height:260px}
+.chart-title{font-size:13px;font-weight:700;color:var(--text-0);margin-bottom:4px}
+.chart-sub{font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:14px;font-family:'JetBrains Mono',monospace}
+.chart-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:24px 0}
+.chart-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin:24px 0}
+@media (max-width:1024px){.chart-grid-2,.chart-grid-3{grid-template-columns:1fr}}
+
+/* BOTTLENECK MATRIX */
+.bn-matrix{display:grid;grid-template-columns:1.6fr repeat(4,1fr) 1.4fr;gap:0;background:rgba(11,16,32,0.4);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:24px 0}
+.bn-matrix-h{padding:14px 16px;background:rgba(0,0,0,0.3);font-size:10px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.1em;border-bottom:1px solid var(--line)}
+.bn-matrix-c{padding:18px 16px;border-bottom:1px solid var(--line);border-right:1px solid rgba(120,160,240,0.05);font-size:12px;color:var(--text-1);display:flex;align-items:center}
+.bn-matrix-row:last-child .bn-matrix-c{border-bottom:none}
+.bn-row-title{flex-direction:column;align-items:flex-start;gap:4px}
+.bn-row-title strong{color:var(--text-0);font-weight:700;font-size:13px;line-height:1.3}
+.bn-row-title .sub{font-size:11px;color:var(--text-3);font-family:'JetBrains Mono',monospace}
+.severity-bars{display:flex;gap:2px}
+.sev-bar{width:10px;height:18px;border-radius:2px;background:rgba(120,160,240,0.15)}
+.sev-bar.s1{background:rgba(52,211,153,0.7)}
+.sev-bar.s2{background:rgba(251,191,36,0.55)}
+.sev-bar.s3{background:rgba(251,146,60,0.6)}
+.sev-bar.s4{background:rgba(248,113,113,0.7)}
+.sev-bar.s5{background:rgba(248,113,113,0.95)}
+.catalyst-cell{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);font-weight:600}
+
+/* HEAD TO HEAD */
+.h2h-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin:24px 0}
+.h2h-card{background:linear-gradient(135deg,rgba(17,24,47,0.7),rgba(11,16,32,0.7));border:1px solid var(--line);border-radius:14px;padding:18px;transition:all 0.3s;position:relative}
+.h2h-card.star{border-color:rgba(255,184,77,0.3);background:linear-gradient(135deg,rgba(255,184,77,0.05),rgba(11,16,32,0.7))}
+.h2h-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 0 24px rgba(0,217,255,0.15)}
+.h2h-tag{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent);font-weight:700;letter-spacing:0.08em;margin-bottom:6px}
+.h2h-card.star .h2h-tag{color:var(--gold)}
+.h2h-name{font-size:17px;font-weight:800;color:var(--text-0);line-height:1.2}
+.h2h-tkr{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-3);margin-bottom:14px;margin-top:2px}
+.h2h-row{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:11px}
+.h2h-row:last-child{border-bottom:none}
+.h2h-row .l{color:var(--text-3);text-transform:uppercase;letter-spacing:0.05em;font-weight:600;font-size:10px}
+.h2h-row .v{font-family:'JetBrains Mono',monospace;color:var(--text-0);font-weight:700;font-size:12px}
+.h2h-row .v.bull{color:var(--bull)}
+.h2h-row .v.bear{color:var(--bear)}
+.h2h-row .v.gold{color:var(--gold)}
+@media (max-width:1024px){.h2h-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* CROSS THESIS */
+.cross-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}
+.cross-card{background:linear-gradient(135deg,rgba(17,24,47,0.65),rgba(11,16,32,0.65));border:1px solid var(--line);border-radius:14px;padding:18px;transition:all 0.3s}
+.cross-card:hover{border-color:var(--accent);box-shadow:0 0 24px rgba(0,217,255,0.15)}
+.cross-name{font-size:16px;font-weight:800;color:var(--text-0);margin-bottom:2px}
+.cross-tkr{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-3);margin-bottom:12px}
+.cross-pulls{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.cross-pull{display:flex;align-items:center;gap:8px;font-size:11px;padding:7px 10px;background:rgba(0,217,255,0.04);border:1px solid rgba(0,217,255,0.12);border-radius:8px}
+.cross-pull .ltag{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent);font-weight:700;min-width:24px}
+.cross-pull .pdesc{color:var(--text-1);flex:1}
+.cross-pull .pkpi{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--gold);font-weight:600}
+.cross-thesis{font-size:11.5px;color:var(--text-2);line-height:1.55;padding-top:10px;border-top:1px solid var(--line);font-style:italic}
+@media (max-width:1024px){.cross-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* RISK + TIMELINE */
+.risk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:20px 0}
+.risk-card{background:linear-gradient(135deg,rgba(17,24,47,0.65),rgba(11,16,32,0.65));border:1px solid var(--line);border-radius:12px;padding:18px;border-left:3px solid var(--bear)}
+.risk-card.med{border-left-color:var(--warn)}
+.risk-card.low{border-left-color:var(--bull)}
+.risk-h{display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:8px}
+.risk-h h4{font-size:14px;font-weight:700;color:var(--text-0);line-height:1.3}
+.risk-level{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;padding:3px 7px;border-radius:100px;white-space:nowrap}
+.risk-level.high{background:rgba(248,113,113,0.12);color:var(--bear);border:1px solid rgba(248,113,113,0.3)}
+.risk-level.med{background:rgba(251,191,36,0.12);color:var(--warn);border:1px solid rgba(251,191,36,0.3)}
+.risk-level.low{background:rgba(52,211,153,0.12);color:var(--bull);border:1px solid rgba(52,211,153,0.3)}
+.risk-card p{font-size:12px;color:var(--text-2);line-height:1.55}
+.timeline{position:relative;padding-left:24px;margin-top:24px}
+.timeline::before{content:'';position:absolute;left:6px;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,var(--accent) 8%,var(--accent) 92%,transparent)}
+.timeline-item{position:relative;padding:10px 0 14px 24px;border-bottom:1px solid var(--line)}
+.timeline-item:last-child{border-bottom:none}
+.timeline-item::before{content:'';position:absolute;left:-22px;top:14px;width:11px;height:11px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent),0 0 0 3px rgba(0,217,255,0.15);border:2px solid var(--bg-0)}
+.tl-date{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px}
+.tl-h{font-size:13.5px;font-weight:700;color:var(--text-0);margin-bottom:4px;line-height:1.3}
+.tl-p{font-size:12px;color:var(--text-2);line-height:1.55}
+.tl-p .src{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-3);margin-left:6px}
+
+/* BAR FILL */
+.bar-row{margin-bottom:11px}
+.bar-row-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.bar-row-h .l{font-size:12px;font-weight:600;color:var(--text-1)}
+.bar-row-h .v{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:var(--text-0)}
+.bar-track{height:14px;background:rgba(0,0,0,0.35);border-radius:5px;overflow:hidden}
+.bar-fill{height:100%;width:0;background:linear-gradient(90deg,var(--bar-color,var(--accent)),var(--bar-color2,var(--accent-dim)));border-radius:5px;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+
+/* FOOTER */
+footer{border-top:1px solid var(--line);padding:36px 32px 56px;margin-top:64px;text-align:center;color:var(--text-3);font-size:13px;line-height:1.75}
+footer .src{font-size:11px;margin-top:12px;color:var(--text-3);max-width:920px;margin-left:auto;margin-right:auto}
+footer .sources-row{display:flex;justify-content:center;flex-wrap:wrap;gap:18px;margin:14px 0;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--text-2);letter-spacing:0.05em}
+footer .sources-row span{padding:5px 10px;background:rgba(11,16,32,0.6);border:1px solid var(--line);border-radius:100px}
+
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <div class="nav-brand">
+      <div class="brand-tile">CN</div>
+      <div>
+        <div class="brand-name">China Power Supercycle</div>
+        <div class="brand-sub">Value Chain · 30 Names · 5 Bottlenecks</div>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="#thesis">Thesis</a>
+      <a href="#primer">Primer</a>
+      <a href="#flow">Flow</a>
+      <a href="#layers">Layers</a>
+      <a href="#bottlenecks">Bottlenecks</a>
+      <a href="#picks">Top Picks</a>
+      <a href="#cross">Cross-Thesis</a>
+      <a href="#risks">Risks</a>
+    </div>
+    <div class="nav-ticker">
+      <span class="sym">600406</span><span class="px">¥26.62</span><span class="chg up">+0.4%</span>
+    </div>
+  </div>
+</nav>
+
+<section class="hero" id="thesis">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <div class="hero-tag"><span class="dot"></span>Supercycle Thesis · 15th Five-Year Plan</div>
+        <h1 class="hero-title">China's grid is straining<br>under <span class="gradient-text">20% wind+solar</span>.<br>The remedy is electronics.</h1>
+        <p class="hero-lede">Wind and solar reached <strong>20% of China's energy mix in 2024</strong> — the threshold beyond which old copper-and-steel grids choke. State Grid's response is a <strong class="acc">Rmb 4 trillion 15th-FYP capex bridge</strong> that shifts spend from passive iron to <strong class="acc">flexible DC, IGBTs, dispatch software, BESS and grid-forming inverters</strong>. Five bottlenecks gate the supercycle — this dashboard maps every name with torque to each break.</p>
+        <div class="hero-stats">
+          <div class="stat-card"><div class="stat-label">15th-FYP grid capex</div><div class="stat-value" data-counter="4" data-suffix="trn">0<span class="stat-unit">¥</span></div><div class="stat-chg" style="color:var(--bull)">+40% vs prior 5yr · MS</div></div>
+          <div class="stat-card"><div class="stat-label">2026E UHV investment</div><div class="stat-value" data-counter="135" data-suffix="bn">0<span class="stat-unit">¥</span></div><div class="stat-chg" style="color:var(--bull)">+39% YoY · CLSA</div></div>
+          <div class="stat-card"><div class="stat-label">Global AIDC demand 2030E</div><div class="stat-value" data-counter="950" data-suffix="">0<span class="stat-unit">TWh</span></div><div class="stat-chg" style="color:var(--gold)">2× vs 2024 · Jefferies</div></div>
+          <div class="stat-card"><div class="stat-label">Global ESS 2030E</div><div class="stat-value" data-counter="851" data-suffix="">0<span class="stat-unit">GWh</span></div><div class="stat-chg" style="color:var(--bull)">27% CAGR · Jefferies</div></div>
+        </div>
+      </div>
+      <div class="tv-panel">
+        <div class="tv-header">
+          <div><div class="tv-title">NARI Technology · 600406.SS</div><div class="tv-sub">Spine of the value chain · live chart</div></div>
+          <div class="tv-sub" style="color:var(--accent)">TradingView</div>
+        </div>
+        <div class="tv-container"><div id="tv-widget"></div></div>
+      </div>
+    </div>
+
+    <div class="bottleneck-strip">
+      <a class="bn-card" href="#bn-1" style="text-decoration:none">
+        <div class="bn-num">BOTTLENECK · 01</div>
+        <div class="bn-title">High-voltage 4500V IGBTs</div>
+        <div class="bn-play">Deepest, longest-duration. Clean play: <strong>Starpower (603290)</strong>. Domestic mass-production gates flexible-DC margin pool.</div>
+        <div class="bn-severity"><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot on"></div></div>
+      </a>
+      <a class="bn-card" href="#bn-2" style="text-decoration:none">
+        <div class="bn-num">BOTTLENECK · 02</div>
+        <div class="bn-title">UHV converter valves + GIS</div>
+        <div class="bn-play">Policy-gated, not capacity. <strong>NARI 47%</strong> CV / <strong>Pinggao 40%</strong> 1000kV GIS / <strong>XJ 22%</strong>.</div>
+        <div class="bn-severity"><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot"></div></div>
+      </a>
+      <a class="bn-card" href="#bn-3" style="text-decoration:none">
+        <div class="bn-num">BOTTLENECK · 03</div>
+        <div class="bn-title">Grid-forming inverters & DC power</div>
+        <div class="bn-play">Most cross-thesis name in chain. <strong>Sungrow (300274)</strong>: solar + wind + BESS + AIDC UPS. CLSA <strong>+54%</strong> upside.</div>
+        <div class="bn-severity"><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot"></div></div>
+      </a>
+      <a class="bn-card" href="#bn-4" style="text-decoration:none">
+        <div class="bn-num">BOTTLENECK · 04</div>
+        <div class="bn-title">Submarine HVDC cables</div>
+        <div class="bn-play">Offshore wind tender gridlock. <strong>Hengtong (600487)</strong>, <strong>Orient Cables (603606)</strong>. Supply-constrained through 2028.</div>
+        <div class="bn-severity"><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot on"></div></div>
+      </a>
+      <a class="bn-card" href="#bn-5" style="text-decoration:none">
+        <div class="bn-num">BOTTLENECK · 05</div>
+        <div class="bn-title">AIDC power infrastructure</div>
+        <div class="bn-play">Cross-cutting demand. Pulls L2 transformers, L3 NARI dispatch, L4 Sungrow/Kehua UPS, L5 CATL backup — all at once.</div>
+        <div class="bn-severity"><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot on"></div><div class="bn-dot"></div></div>
+      </a>
+    </div>
+
+    <div class="spotlight" style="margin-top:36px">
+      <strong>"Straining under a surge in green energy, China's power grid is ready for relief.</strong> We expect grid equipment providers to benefit from a <strong>7.6% Cagr</strong> in capex over the next five years, with UHV investment up <strong>+11% / +39% YoY in 2025 / 2026</strong>."
+      <span class="src">— CLSA, China Power Grid — Renewable Remedy, 10 April 2025 · pp. 1, 5</span>
+    </div>
+  </div>
+</section>
+
+<section id="primer">
+  <div class="wrap">
+    <div class="section-kicker">First-Principles Primer</div>
+    <h2 class="section-title">Eight layers, zero prior knowledge required.</h2>
+    <p class="section-subtitle">If you've never looked at the Chinese power grid before, start here. Each card explains what the layer does, why it bottlenecks the supercycle, and which 1–2 names are the cleanest expression.</p>
+
+    <div class="primer-grid">
+      <div class="primer-card">
+        <div class="primer-icon">⚡</div>
+        <div class="primer-tag">LAYER 01 · POWER SEMIS</div>
+        <h3 class="primer-h">The silicon that switches the grid</h3>
+        <p class="primer-p">An <strong>IGBT</strong> is a transistor that controls high voltages — the chip inside every solar inverter, EV motor, and flexible-DC converter station. At <strong>4500V class</strong>, China still imports from Infineon and Hitachi. <span class="acc">Starpower (603290)</span> is the cleanest domestic substitute. Until 4500V localises, every UHV flex-DC line leaks margin to Europe.</p>
+      </div>
+      <div class="primer-card">
+        <div class="primer-icon">🔌</div>
+        <div class="primer-tag">LAYER 02 · HEAVY EQUIPMENT</div>
+        <h3 class="primer-h">The iron, copper, and glass</h3>
+        <p class="primer-p"><strong>Converter valves</strong> (turn AC↔DC at 800kV+), <strong>GIS</strong> (gas-insulated switchgear that interrupts UHV faults), <strong>transformers</strong>, <strong>submarine cables</strong>. The "physical" supercycle. <span class="acc">NARI</span> takes ~50% of converter-valve tenders; <span class="acc">Pinggao</span> 40% of 1000kV GIS; <span class="acc">Hengtong</span> the lead in submarine HVDC.</p>
+      </div>
+      <div class="primer-card">
+        <div class="primer-icon">🧠</div>
+        <div class="primer-tag">LAYER 03 · BRAIN SOFTWARE</div>
+        <h3 class="primer-h">Dispatch is now an AI problem</h3>
+        <p class="primer-p">With wind+solar at 20% of generation, supply is intermittent — the grid needs <strong>real-time dispatch software</strong> balancing thousands of nodes per second. ICBC calls <span class="acc">NARI</span> the "Central Nervous System" — near-monopoly on State Grid dispatch automation. Sifang, Dongfang Electronics are tier-2.</p>
+      </div>
+      <div class="primer-card">
+        <div class="primer-icon">🔄</div>
+        <div class="primer-tag">LAYER 04 · INVERTERS / PCS</div>
+        <h3 class="primer-h">DC↔AC, but smarter than before</h3>
+        <p class="primer-p"><strong>Inverters</strong> turn solar DC into grid AC. <strong>PCS</strong> does it for batteries. <strong>Grid-forming</strong> versions can stabilise the grid like spinning generators do. <span class="acc">Sungrow</span> is #1 globally — 30% inverter share, 14% BESS share — and is now selling HVDC + UPS into AIDC. PCS cost share of ESS systems has tripled to 25–30%.</p>
+      </div>
+      <div class="primer-card">
+        <div class="primer-icon">🔋</div>
+        <div class="primer-tag">LAYER 05 · STORAGE</div>
+        <h3 class="primer-h">When the sun goes down</h3>
+        <p class="primer-p">Solar without batteries is half a product. China BESS goes <strong>110 → 350 GWh</strong> by 2030. <span class="acc">CATL</span> alone hits 900 GWh of capacity; ESS revenue +40% in 2026. Inner Mongolia BESS IRRs hit <strong>28%</strong>. China is set to be 40%+ of global utility-scale storage by decade-end.</p>
+      </div>
+      <div class="primer-card">
+        <div class="primer-icon">🌞</div>
+        <div class="primer-tag">LAYER 06 · RENEWABLES</div>
+        <h3 class="primer-h">The demand-creator</h3>
+        <p class="primer-p">Wind+solar capacity goes <strong>1,407 GW (2024) → 3,600 GW (2030)</strong>. Generation share: 18.5% → 21.3% → 58% by 2060. Solar (LONGi/Tongwei/Jinko), wind (Goldwind/Mingyang). They <strong>create the bottleneck</strong> by pumping intermittent power into a grid that can't yet absorb it.</p>
+      </div>
+      <div class="primer-card">
+        <div class="primer-icon">🏭</div>
+        <div class="primer-tag">LAYER 07 · IPPs / GRID</div>
+        <h3 class="primer-h">Who actually buys all this</h3>
+        <p class="primer-p"><strong>State Grid (~80% of total grid spend)</strong>, China Southern Grid, and a fleet of IPPs — Longyuan (wind), CR Power (gas+coal+wind), CGN (nuclear), CYPC (hydro). Capex set by 5-year plan, executed by State Grid. They are the <strong>checkbook</strong> behind every other layer.</p>
+      </div>
+      <div class="primer-card">
+        <div class="primer-icon">🤖</div>
+        <div class="primer-tag">LAYER 08 · AIDC</div>
+        <h3 class="primer-h">The new demand pull</h3>
+        <p class="primer-p">AI data-centres now require their <strong>own</strong> power infrastructure: HVDC, solid-state transformers, BESS-as-primary-power, liquid cooling. Global AIDC demand doubles to <strong>950 TWh by 2030</strong>. Hyperscaler BESS demand goes 1.8 → 35.5 GWh. NARI and Sungrow are <strong>both</strong> selling into State Grid AIDCs.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="wrap">
+    <div class="section-kicker">The Value Chain — Mental Model</div>
+    <h2 class="section-title">Click any layer to scroll into the deep-dive.</h2>
+    <p class="section-subtitle">The supercycle moves from silicon (L1) to physical iron (L2) to brain software (L3) to inverters (L4) to storage (L5). Renewables (L6) generate the demand. IPPs and the grid (L7) write the cheques. AIDC (L8) is the new accelerant pulling on every layer at once.</p>
+
+    <div class="flow-canvas">
+      <div class="flow-main">
+        <a href="#layer-1" class="flow-step">
+          <div>
+            <div class="layer-tag">L1 · POWER SEMIS</div>
+            <div class="step-name">IGBTs, MOSFETs, SiC</div>
+            <div class="step-sub">The switching silicon. 4500V class still imported.</div>
+          </div>
+          <div class="step-key">★ Starpower · Silan · BYD Semi</div>
+        </a>
+        <a href="#layer-2" class="flow-step">
+          <div>
+            <div class="layer-tag">L2 · HEAVY EQ</div>
+            <div class="step-name">Converter valves, GIS, transformers, cables</div>
+            <div class="step-sub">The physical UHV plant. Capacity- and policy-gated.</div>
+          </div>
+          <div class="step-key">★ NARI · Pinggao · XJ · Hengtong</div>
+        </a>
+        <a href="#layer-3" class="flow-step">
+          <div>
+            <div class="layer-tag">L3 · BRAIN</div>
+            <div class="step-name">Dispatch, EMS, protection software</div>
+            <div class="step-sub">"Central Nervous System." Software-margin moat.</div>
+          </div>
+          <div class="step-key">★ NARI · Sifang · Dongfang Elec</div>
+        </a>
+        <a href="#layer-4" class="flow-step">
+          <div>
+            <div class="layer-tag">L4 · INVERTERS</div>
+            <div class="step-name">PV inverters, PCS, grid-forming, HVDC, UPS</div>
+            <div class="step-sub">DC↔AC, increasingly with grid-stabilising IQ.</div>
+          </div>
+          <div class="step-key">★ Sungrow · Ginlong · Kehua · Envicool</div>
+        </a>
+        <a href="#layer-5" class="flow-step">
+          <div>
+            <div class="layer-tag">L5 · STORAGE</div>
+            <div class="step-name">Utility-scale BESS, AIDC backup, LDES</div>
+            <div class="step-sub">Where electrons go when supply &gt; demand.</div>
+          </div>
+          <div class="step-key">★ CATL · EVE · Sungrow · Ronbay</div>
+        </a>
+      </div>
+
+      <div class="flow-arrow-row">↑ generates demand · ↓ writes the cheque · → new demand pull</div>
+
+      <div class="flow-side">
+        <a href="#layer-6" class="flow-bridge demand">
+          <div>
+            <div class="layer-tag" style="color:var(--bull)">L6 · RENEWABLES</div>
+            <div class="step-name">Generates the demand</div>
+            <div class="step-sub">Wind + solar 1,407 → 3,600 GW by 2030. 20% energy mix already past the digestion threshold.</div>
+          </div>
+          <div class="step-key" style="color:var(--bull)">LONGi · Tongwei · Goldwind · Mingyang · Jinko</div>
+        </a>
+        <a href="#layer-7" class="flow-bridge buyer">
+          <div>
+            <div class="layer-tag" style="color:var(--gold)">L7 · IPPs / GRID</div>
+            <div class="step-name">Buys the output</div>
+            <div class="step-sub">State Grid Rmb650bn / CSG Rmb175bn 2025 capex. Hydro, nuclear, coal, gas, wind IPPs absorb the new electrons.</div>
+          </div>
+          <div class="step-key" style="color:var(--gold)">Longyuan · CR Power · CGN · CYPC · Huaneng</div>
+        </a>
+        <a href="#layer-8" class="flow-bridge">
+          <div>
+            <div class="layer-tag" style="color:var(--purple)">L8 · AIDC</div>
+            <div class="step-name">The new demand pull</div>
+            <div class="step-sub">Global AIDC demand 2×→950 TWh by 2030. Pulls L2 transformers, L3 dispatch, L4 UPS, L5 BESS all at once.</div>
+          </div>
+          <div class="step-key" style="color:var(--purple)">GDS · Sinnet · Inspur · + cross-cutters</div>
+        </a>
+      </div>
+    </div>
+
+    <div class="chart-grid-2" style="margin-top:36px">
+      <div class="chart-container">
+        <div class="chart-title">China grid capex bridge · 14th FYP → 15th FYP</div>
+        <div class="chart-sub">SOURCE: MORGAN STANLEY · APR 2026 · ¥ TRN</div>
+        <canvas id="chart-capex"></canvas>
+      </div>
+      <div class="chart-container">
+        <div class="chart-title">UHV investment trajectory · annual ¥bn</div>
+        <div class="chart-sub">SOURCE: CLSA, CITI · 2025E +20%, 2026E +39%</div>
+        <canvas id="chart-uhv"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="layers">
+  <div class="wrap">
+    <div class="section-kicker">Layer Deep-Dives · L1 — L8</div>
+    <h2 class="section-title">Every name, scored across three dimensions.</h2>
+    <p class="section-subtitle"><strong>OL</strong> · operating leverage — fixed-cost base where margin explodes on volume. <strong>MS</strong> · mix-shift — a small business in a big company about to matter. <strong>RR</strong> · re-rating — earnings quality improves and the multiple expands. Each scored 1 (low) to 5 (extreme). Don't collapse them — the <em>shape</em> is the analytical insight.</p>
+
+    <!-- ====== LAYER 1 ====== -->
+    <div class="layer-block" id="layer-1">
+      <div class="layer-head">
+        <div class="layer-tag-big">LAYER 01</div>
+        <div class="layer-name">Power Semiconductors · IGBTs, SiC<div class="layer-tagline">The chip that lets the grid talk to itself.</div></div>
+        <div class="bn-flag bn-yes">● Bottleneck #1 · 4500V IGBT</div>
+      </div>
+      <div class="layer-body">
+        <div class="layer-context">An IGBT is a high-power transistor — the switching element inside every solar inverter, EV motor, charging pile, and (crucially) flexible-DC UHV converter valve. China's grid edge case is the <strong>4500V class</strong>: still imported from Infineon, Hitachi, ABB. CLSA values converter-valve IGBT chips in 15th-FYP UHV at <strong class="acc">Rmb 12.6bn</strong>. Whoever cracks 4500V at scale captures a step-change in the margin pool — and removes the foreign-supplier risk State Grid keeps flagging. NARI itself is racing to mass-produce 4500V/3000A IGBTs by 2H26 (per MS Summit feedback, Apr 2026).</div>
+        <div class="spotlight"><strong>"NARI plans mass production of high-voltage IGBT products in 2026 to serve strong demand in Flexible DC UHV."</strong><span class="src">— CLSA, 10 Apr 2025 · NARI IGBT range 650V–4,500V</span></div>
+        <table class="name-table">
+          <thead><tr><th>Name</th><th>Role in the chain</th><th>Torque · OL / MS / RR</th><th>Bottleneck pick</th></tr></thead>
+          <tbody>
+          <tr><td class="name-cell"><strong>Starpower</strong><span class="tkr">603290 CH</span></td><td class="role-cell">Cleanest pure-play <span class="acc">4500V IGBT</span> domestic substitute. Industry positioning supports — broker coverage thin in this PDF set.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span></span><span class="torque-num">5</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span></span><span class="torque-num">5</span></div>
+          </td><td class="pick-cell"><span class="star">★ CLEANEST</span><br>Bottleneck #1</td></tr>
+          <tr><td class="name-cell"><strong>BYD Semi</strong><span class="tkr">inside 002594</span></td><td class="role-cell">Captive IGBT inside BYD — auto first, grid second. Exposure is real but diluted by parent.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+          </td><td class="pick-cell">Indirect</td></tr>
+          <tr><td class="name-cell"><strong>Silan</strong><span class="tkr">600460 CH</span></td><td class="role-cell">Diversified analog/MOSFET, climbing IGBT ladder. Less torque on 4500V specifically.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Watch</td></tr>
+          <tr><td class="name-cell"><strong>Hua Hong</strong><span class="tkr">1347.HK</span></td><td class="role-cell">Foundry capacity for power-discrete + IGBT. Long-cycle beneficiary.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Indirect</td></tr>
+          <tr><td class="name-cell"><strong>SMIC</strong><span class="tkr">688981 / 981.HK</span></td><td class="role-cell">Foundry breadth, not specifically a grid name. Macro-China-semi exposure rather than supercycle torque.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">1</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+          </td><td class="pick-cell">Tangential</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ====== LAYER 2 ====== -->
+    <div class="layer-block" id="layer-2">
+      <div class="layer-head">
+        <div class="layer-tag-big">LAYER 02</div>
+        <div class="layer-name">Heavy Equipment · Converter Valves, GIS, Transformers, Submarine Cables<div class="layer-tagline">The physical UHV plant where the bottlenecks bite first.</div></div>
+        <div class="bn-flag bn-yes">● Bottlenecks #2 + #4</div>
+      </div>
+      <div class="layer-body">
+        <div class="layer-context">A UHV DC project costs <strong>Rmb 20–30bn</strong>: 25–35% converter station, 30% tower &amp; wire, 35% construction (CLSA). Inside the converter station — converter transformer 40%, <strong>converter valve 14%</strong>, GIS 7%. A flexible-DC station with IGBT-based valves runs ~Rmb 1.5bn vs ~Rmb 600m for conventional — <strong class="acc">2.5× the equipment intensity</strong>. The 2024 SGCC UHV tender (~Rmb 26bn) was won 47% by NARI's converter valve, 40–45% by Pinggao's 1,000kV GIS, 22% by XJ's CV. <strong>Bottleneck is policy</strong> — project approvals, not factory capacity. Five UHV AC + four UHV DC lines expected approval in 2026 (AlphaSense / CICC). Separately, submarine HVDC cable for offshore wind is supply-constrained — Hengtong and Orient Cables.</div>
+
+        <div class="chart-grid-2">
+          <div class="chart-container">
+            <div class="chart-title">2024 SGCC UHV converter-valve tender share</div>
+            <div class="chart-sub">SOURCE: CLSA · NARI 47% / XJ 22% / XD 21% / HITACHI 10%</div>
+            <canvas id="chart-cv"></canvas>
+          </div>
+          <div class="chart-container">
+            <div class="chart-title">2024 1,000kV UHV GIS market share</div>
+            <div class="chart-sub">SOURCE: CLSA · PINGGAO ~40% (#1)</div>
+            <canvas id="chart-gis"></canvas>
+          </div>
+        </div>
+
+        <div class="spotlight"><strong>"In SGCC UHV tenders in 2024, NARI had c.14% share with leading market share in secondary equipment, converter valve monitoring systems and communication equipment."</strong><span class="src">— CLSA, 10 Apr 2025</span></div>
+
+        <table class="name-table">
+          <thead><tr><th>Name</th><th>Role in the chain</th><th>Torque · OL / MS / RR</th><th>Bottleneck pick</th></tr></thead>
+          <tbody>
+          <tr><td class="name-cell"><strong>NARI Technology</strong><span class="tkr">600406 CH</span></td><td class="role-cell"><span class="acc">~47% UHV converter valve · ~50% flex-DC CV · 85% UHV secondary eq.</span> Spine of L2 and L3 together. UBS TP ¥42 (+58%), CLSA ¥27 (+17%), MS ¥32 (+26%), HSBC ¥36, CICC ¥29, Jefferies HOLD ¥28.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span></span><span class="torque-num">5</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell"><span class="star">★ QUALITY PLAY</span><br>Bottleneck #2</td></tr>
+          <tr><td class="name-cell"><strong>Pinggao Electric</strong><span class="tkr">600312 CH</span></td><td class="role-cell"><span class="acc">#1 1,000kV GIS (~40%)</span>, also #1 in circuit breakers and switchgear at UHV class. Pinggao GP per 1,000kV AC line ~Rmb 131m. CEE-owned 41%. MS OW ¥27.85, Citi Buy ¥21 (+28%).</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+          </td><td class="pick-cell"><span class="star">★ HIGH BETA</span><br>Bottleneck #2</td></tr>
+          <tr><td class="name-cell"><strong>XJ Electric</strong><span class="tkr">000400 CH</span></td><td class="role-cell"><span class="acc">22% UHV CV · 30% DC control · #1 smart meter (HV)</span>. Both converter valve and DC control — only true overlap to NARI. 2024 new orders Rmb24bn (+9%). MS EW ¥32, Citi Buy ¥29 (+35%).</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+          </td><td class="pick-cell"><span class="star">★ HIGH BETA</span><br>Bottleneck #2</td></tr>
+          <tr><td class="name-cell"><strong>TBEA</strong><span class="tkr">600089 CH</span></td><td class="role-cell">Converter transformer 24%, 1,000kV transformer 24%. Diversified into poly-silicon — drag through the downcycle. Citi Sell.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+          </td><td class="pick-cell">Avoid (poly drag)</td></tr>
+          <tr><td class="name-cell"><strong>China XD</strong><span class="tkr">601179 CH</span></td><td class="role-cell">#1 UHV total tender (20%), converter transformer 27%, 750kV GIS 37%. Lower margin profile, slower re-rating.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+          </td><td class="pick-cell">Watch</td></tr>
+          <tr><td class="name-cell"><strong>Sieyuan</strong><span class="tkr">002028 CH</span></td><td class="role-cell"><span class="acc">MS Top Pick</span> — global market-share gainer. Every 1ppt global share = <strong>+31% EPS 2027E</strong>. 18% overseas, scaling fast. MS OW ¥283 / Citi Buy ¥87 (+23%).</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span></span><span class="torque-num">5</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+          </td><td class="pick-cell"><span class="star">★ MS TOP PICK</span></td></tr>
+          <tr><td class="name-cell"><strong>Hengtong</strong><span class="tkr">600487 CH</span></td><td class="role-cell"><span class="acc">Lead submarine HVDC cable</span> for offshore wind. Supply-constrained capacity through 2028.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell"><span class="star">★ CLEANEST</span><br>Bottleneck #4</td></tr>
+          <tr><td class="name-cell"><strong>Orient Cables</strong><span class="tkr">603606 CH</span></td><td class="role-cell">Submarine HVDC #2, smaller than Hengtong but pure-play offshore. MS rates Underweight in this set — read scrutinise.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+          </td><td class="pick-cell">Bottleneck #4</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ====== LAYER 3 ====== -->
+    <div class="layer-block" id="layer-3">
+      <div class="layer-head">
+        <div class="layer-tag-big">LAYER 03</div>
+        <div class="layer-name">Brain Software · Dispatch, Protection, EMS<div class="layer-tagline">When generation is intermittent, dispatch is an AI problem.</div></div>
+        <div class="bn-flag bn-supply">● Margin moat layer</div>
+      </div>
+      <div class="layer-body">
+        <div class="layer-context">A grid with 1,400 GW of wind+solar can't be operated by hand — frequency control is now milliseconds, dispatch is constant rebalancing across thousands of nodes. Software has higher gross margin (NARI smart-grid GPM <strong class="acc">30.1%</strong>) than iron (clean-energy EPC GPM 20.2%). NARI owns the dispatch monopoly: <strong>~85% UHV secondary equipment, 73% UHV monitoring, 67% UHV communication, 46% SGCC digitalisation tenders</strong> (CLSA 2024). Sifang and Dongfang Electronics are tier-2 substitutes; State Grid Info &amp; Comm is the captive vendor.</div>
+
+        <div class="chart-grid-2">
+          <div class="chart-container">
+            <div class="chart-title">NARI · 2024 SGCC market-share moat</div>
+            <div class="chart-sub">SOURCE: CLSA · % SHARE BY TENDER CATEGORY</div>
+            <canvas id="chart-nari-moat"></canvas>
+          </div>
+          <div class="chart-container">
+            <div class="chart-title">NARI revenue mix · 2025A FY (¥66.2bn)</div>
+            <div class="chart-sub">SOURCE: JEFFERIES, CICC · GRID 51% · LOW-CARBON 25%</div>
+            <canvas id="chart-nari-mix"></canvas>
+          </div>
+        </div>
+
+        <table class="name-table">
+          <thead><tr><th>Name</th><th>Role in the chain</th><th>Torque · OL / MS / RR</th><th>Bottleneck pick</th></tr></thead>
+          <tbody>
+          <tr><td class="name-cell"><strong>NARI Technology</strong><span class="tkr">600406 CH</span></td><td class="role-cell">"Central Nervous System." Dispatch + protection + monitoring near-monopoly. 2025 overseas <strong class="acc">+84%</strong> to ¥6bn. Targeting 15% overseas mix by 2030. State Grid AIDC white paper Q1 2026.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span></span><span class="torque-num">5</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell"><span class="star">★ QUALITY PLAY</span></td></tr>
+          <tr><td class="name-cell"><strong>Sifang</strong><span class="tkr">601126 CH</span></td><td class="role-cell">Relay protection + substation automation tier-2 to NARI. Less data in this PDF set — exposure real but narrower moat.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Watch</td></tr>
+          <tr><td class="name-cell"><strong>Dongfang Electronics</strong><span class="tkr">000682 CH</span></td><td class="role-cell">Distribution automation + smart-grid software. Citi Buy ¥13 (+35%).</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+          </td><td class="pick-cell">Watch</td></tr>
+          <tr><td class="name-cell"><strong>State Grid Info &amp; Comm</strong><span class="tkr">600131 CH</span></td><td class="role-cell">SGCC captive IT vendor — <strong>20%</strong> of 2024 SGCC digitalisation tender. Limited margin / multiple expansion vs NARI.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+          </td><td class="pick-cell">Captive</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ====== LAYER 4 ====== -->
+    <div class="layer-block" id="layer-4">
+      <div class="layer-head">
+        <div class="layer-tag-big">LAYER 04</div>
+        <div class="layer-name">Inverters / PCS · Solar, Wind, BESS, Grid-Forming, AIDC UPS<div class="layer-tagline">DC↔AC with intelligence — the most cross-thesis layer in the chain.</div></div>
+        <div class="bn-flag bn-yes">● Bottleneck #3 · Grid-forming + DC power</div>
+      </div>
+      <div class="layer-body">
+        <div class="layer-context">A solar inverter used to be a dumb DC→AC converter. Today it does <strong>grid-forming</strong> (mimicking spinning-generator inertia), <strong>SVG</strong> (reactive-power compensation), and <strong>black-start</strong> capability. PCS share of an ESS system cost has gone from <strong class="acc">9% → 25–30%</strong> as functions stack. Sungrow is the single most cross-thesis name: <strong>30% global inverter share</strong>, <strong>#1 BESS integrator at 14% share (19.5 GWh 1H25)</strong>, and now selling <strong>HVDC, SST and PSU into AIDC hyperscalers</strong>. Jefferies BUY ¥234; CLSA O-PF ¥86 = <strong class="acc">+54% upside</strong>.</div>
+
+        <div class="chart-grid-2">
+          <div class="chart-container">
+            <div class="chart-title">Sungrow ESS shipments · GWh</div>
+            <div class="chart-sub">SOURCE: CLSA · 2024–2026E +138/+36/+31% YoY</div>
+            <canvas id="chart-sungrow-ess"></canvas>
+          </div>
+          <div class="chart-container">
+            <div class="chart-title">Sungrow inverter shipments · GW</div>
+            <div class="chart-sub">SOURCE: CLSA · 130→212GW THROUGH 2026E</div>
+            <canvas id="chart-sungrow-inv"></canvas>
+          </div>
+        </div>
+
+        <div class="spotlight"><strong>"As the world's leading inverter maker, Sungrow owned c.30% of global inverter market share in 2023"</strong>, and is the <strong>#1 global BESS integrator at 14% share (19.5 GWh in 1H25)</strong>, ahead of Tesla (12%) and BYD (8%). PowerTitan 3.0 Plus delivers <strong>12.5 MWh in a 30-ft container</strong> at 98.5% AC-AC efficiency.<span class="src">— CLSA Apr 2025 (p.3) · Jefferies Nov 2025 (pp.58–60)</span></div>
+
+        <table class="name-table">
+          <thead><tr><th>Name</th><th>Role in the chain</th><th>Torque · OL / MS / RR</th><th>Bottleneck pick</th></tr></thead>
+          <tbody>
+          <tr><td class="name-cell"><strong>Sungrow</strong><span class="tkr">300274 CH</span></td><td class="role-cell"><span class="acc">Most cross-thesis name in the chain.</span> Solar + Wind + BESS + AIDC UPS. ESS rev 2024→2026E +138/+36/+31%. CLSA TP ¥86 (+54%) · Jefferies BUY ¥234.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span></span><span class="torque-num">5</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span></span><span class="torque-num">5</span></div>
+          </td><td class="pick-cell"><span class="star">★ CLEANEST</span><br>Bottleneck #3</td></tr>
+          <tr><td class="name-cell"><strong>Ginlong</strong><span class="tkr">300763 CH</span></td><td class="role-cell">String inverter focus, residential + C&amp;I bias. Less direct grid-scale + AIDC exposure than Sungrow.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Tangential</td></tr>
+          <tr><td class="name-cell"><strong>Huichuan</strong><span class="tkr">300124 CH</span></td><td class="role-cell">Industrial drives leader, PV inverter and PCS in expansion. Cross-cuts industrial automation.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Watch</td></tr>
+          <tr><td class="name-cell"><strong>Kehua Data</strong><span class="tkr">002335 CH</span></td><td class="role-cell"><span class="acc">Best-positioned PCS player after Sungrow (Jefferies)</span> · AIDC UPS leadership. Dual exposure: grid PCS + data-centre UPS.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span></span><span class="torque-num">5</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+          </td><td class="pick-cell"><span class="star">★ CROSS-THESIS</span><br>Bottleneck #5</td></tr>
+          <tr><td class="name-cell"><strong>Envicool</strong><span class="tkr">002837 CH</span></td><td class="role-cell">DC liquid cooling — adjacent to PCS, AIDC-pulled. High mix-shift toward hyperscaler cooling.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span></span><span class="torque-num">5</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+          </td><td class="pick-cell"><span class="star">★ AIDC PULL</span><br>Bottleneck #5</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ====== LAYER 5 ====== -->
+    <div class="layer-block" id="layer-5">
+      <div class="layer-head">
+        <div class="layer-tag-big">LAYER 05</div>
+        <div class="layer-name">Storage · Utility BESS, AIDC Backup, LDES<div class="layer-tagline">Where electrons live between supply and demand.</div></div>
+        <div class="bn-flag bn-supply">● Margin tailwind</div>
+      </div>
+      <div class="layer-body">
+        <div class="layer-context">Global ESS installations go from <strong class="acc">262 GWh (2025) → 851 GWh (2030)</strong> at 27% CAGR; China alone from 110 GWh (2024) → 350 GWh by 2030, ~40% of global utility-scale (Jefferies). LFP cell prices recovered after Jul-25 trough; 2-hour turnkey at ¥0.753/Wh; 4-hour at ¥0.643/Wh. <strong>Inner Mongolia BESS IRR ~28%</strong> on a Rmb330/kW capacity payment. CATL holds <strong>30.5% global cell share</strong> in 9M25; capacity to exceed <strong class="acc">900 GWh by 2026</strong>; ESS sales projected +40% YoY. EVE Energy is #2 at 11.6%.</div>
+
+        <div class="chart-grid-2">
+          <div class="chart-container">
+            <div class="chart-title">Global ESS installations · GWh</div>
+            <div class="chart-sub">SOURCE: JEFFERIES NOV 2025 · 27% CAGR 2025-30</div>
+            <canvas id="chart-ess-global"></canvas>
+          </div>
+          <div class="chart-container">
+            <div class="chart-title">2-hour BESS project IRR by province</div>
+            <div class="chart-sub">SOURCE: JEFFERIES · INNER MONGOLIA ≈ 28%</div>
+            <canvas id="chart-bess-irr"></canvas>
+          </div>
+        </div>
+
+        <table class="name-table">
+          <thead><tr><th>Name</th><th>Role in the chain</th><th>Torque · OL / MS / RR</th><th>Bottleneck pick</th></tr></thead>
+          <tbody>
+          <tr><td class="name-cell"><strong>CATL</strong><span class="tkr">300750 CH</span></td><td class="role-cell"><span class="acc">#1 global cell maker (30.5%)</span>. TENER STACK 9 MWh, 587Ah LFP, 15,000+ cycles, ¥650/kWh. ESS rev +40% 2026E. Also AIDC backup beneficiary.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+          </td><td class="pick-cell"><span class="star">★ CROSS-THESIS</span></td></tr>
+          <tr><td class="name-cell"><strong>EVE Energy</strong><span class="tkr">300014 CH</span></td><td class="role-cell">#2 global ESS cell at 11.6% (43 GWh 9M25). 628Ah cells for NA + ASEAN. ESS 2024→2026 26 → 50 → 80 GWh.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">High beta</td></tr>
+          <tr><td class="name-cell"><strong>Sungrow</strong><span class="tkr">300274 CH</span></td><td class="role-cell">Listed in L4 — overlap as #1 BESS integrator. Margin pool is in PCS + integration, not cell.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span></span><span class="torque-num">5</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span></span><span class="torque-num">5</span></div>
+          </td><td class="pick-cell"><span class="star">★ See L4</span></td></tr>
+          <tr><td class="name-cell"><strong>Ronbay</strong><span class="tkr">688005 CH</span></td><td class="role-cell">Most diversified cathode stack — LFP + Na-ion + ternary. Sodium-ion optionality is real but back-loaded.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Optionality</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ====== LAYER 6 ====== -->
+    <div class="layer-block" id="layer-6">
+      <div class="layer-head">
+        <div class="layer-tag-big">LAYER 06</div>
+        <div class="layer-name">Renewables · Solar &amp; Wind Generation<div class="layer-tagline">The demand-creator. Generates the bottleneck.</div></div>
+        <div class="bn-flag bn-pull">● Creates the supercycle demand</div>
+      </div>
+      <div class="layer-body">
+        <div class="layer-context">Wind+solar capacity goes <strong>1,407 GW (2024) → 1,787 GW (2025E) → 3,600 GW (2030E) → 8,000 GW (2060E)</strong>. Generation share rises from 18.5% to 21.3% to 58.6%. The renewables names are the <em>least</em> torqued to the supercycle — they create the demand but commoditisation pressures keep margins thin. NB: Feb 2025 NDRC policy ended mandatory storage pairing (Document 136) and shifted to competitive pricing post-1 Jun 2025.</div>
+
+        <table class="name-table">
+          <thead><tr><th>Name</th><th>Role in the chain</th><th>Torque · OL / MS / RR</th><th>Bottleneck pick</th></tr></thead>
+          <tbody>
+          <tr><td class="name-cell"><strong>LONGi</strong><span class="tkr">601012 CH</span></td><td class="role-cell">Mono-wafer + module leader. MS OW. Most exposed to polysilicon cycle — torque limited until ASPs reset.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Cyclical</td></tr>
+          <tr><td class="name-cell"><strong>Tongwei</strong><span class="tkr">600438 CH</span></td><td class="role-cell">Poly-silicon + module integration. Margin trough; recovery optionality if ASPs firm.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Cyclical</td></tr>
+          <tr><td class="name-cell"><strong>JinkoSolar</strong><span class="tkr">688223 CH</span></td><td class="role-cell">Module leader, TOPCon push. Margin compression similar to LONGi.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+          </td><td class="pick-cell">Cyclical</td></tr>
+          <tr><td class="name-cell"><strong>Goldwind</strong><span class="tkr">002202 CH</span></td><td class="role-cell">Onshore wind turbine #1. MS OW. Direct demand pull beneficiary, less commoditised than solar.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Watch</td></tr>
+          <tr><td class="name-cell"><strong>Mingyang</strong><span class="tkr">601615 CH</span></td><td class="role-cell"><span class="acc">Offshore wind turbine leader</span> — direct pull on submarine cable (Hengtong/Orient) and offshore platforms.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Bottleneck #4 read-through</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ====== LAYER 7 ====== -->
+    <div class="layer-block" id="layer-7">
+      <div class="layer-head">
+        <div class="layer-tag-big">LAYER 07</div>
+        <div class="layer-name">IPPs / Grid · State Grid + Generators<div class="layer-tagline">The checkbook. Sets the supercycle pace.</div></div>
+        <div class="bn-flag bn-buyer">● Writes the cheque</div>
+      </div>
+      <div class="layer-body">
+        <div class="layer-context">State Grid drives ~80% of China grid investment. 2025 capex <strong class="acc">Rmb 650bn</strong>; China Southern Grid Rmb 175bn (Citi). 14th-FYP cumulative reached <strong>~Rmb 3trn</strong>; 15th-FYP planned at <strong class="acc">Rmb 4trn</strong> (+40%, MS). On the generation side, Longyuan/CR Power are wind-heavy beneficiaries; CGN nuclear + CYPC hydro absorb baseload duties; Huaneng/Datang are mixed coal+wind. Most IPPs are <em>buyers</em> of the supercycle's iron, not torque plays themselves.</div>
+
+        <table class="name-table">
+          <thead><tr><th>Name</th><th>Role in the chain</th><th>Torque · OL / MS / RR</th><th>Bottleneck pick</th></tr></thead>
+          <tbody>
+          <tr><td class="name-cell"><strong>Longyuan</strong><span class="tkr">916.HK / 001289 CH</span></td><td class="role-cell">Wind-IPP #1. MS OW (H), UW (A) — H-share preferred. Direct beneficiary of L6 generation buildout.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">L6 read-through</td></tr>
+          <tr><td class="name-cell"><strong>CR Power</strong><span class="tkr">836.HK</span></td><td class="role-cell">Coal + wind + gas hybrid. MS Equal-Weight. Defensive within IPP set.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Defensive</td></tr>
+          <tr><td class="name-cell"><strong>Huaneng</strong><span class="tkr">600011 / 902.HK</span></td><td class="role-cell">Coal + wind. MS OW (H), UW (A). Citi prefers within sub-sector.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+          </td><td class="pick-cell">Defensive</td></tr>
+          <tr><td class="name-cell"><strong>Datang</strong><span class="tkr">601991 CH</span></td><td class="role-cell">Coal + wind, dividend story. Less torque than wind-pure peers.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">1</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+          </td><td class="pick-cell">Dividend</td></tr>
+          <tr><td class="name-cell"><strong>CGN Power</strong><span class="tkr">003816 CH / 1816.HK</span></td><td class="role-cell">Nuclear baseload, MS Equal-Weight. Low torque, high stability.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">1</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Defensive</td></tr>
+          <tr><td class="name-cell"><strong>CYPC</strong><span class="tkr">600900 CH</span></td><td class="role-cell">Hydro #1 — Three Gorges. MS OW. Bond proxy with renewables tailwind.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">2</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">1</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Bond-proxy</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ====== LAYER 8 ====== -->
+    <div class="layer-block" id="layer-8">
+      <div class="layer-head">
+        <div class="layer-tag-big">LAYER 08</div>
+        <div class="layer-name">AIDC · Data-Centre Power Infrastructure<div class="layer-tagline">The cross-cutting demand pull. Pulls every layer simultaneously.</div></div>
+        <div class="bn-flag bn-pull">● Bottleneck #5 · Cross-cutting</div>
+      </div>
+      <div class="layer-body">
+        <div class="layer-context"><strong>Global AIDC demand doubles to 950 TWh by 2030</strong> — equivalent to Japan's annual usage (Jefferies). In China, an 80% renewable mandate applies to new data-centres; 500+ AIDCs operate under "East Data West Computing." Hyperscaler BESS demand: <strong class="acc">1.8 GWh (2022) → 35.5 GWh (2030)</strong>. The torque is in cross-cutters more than pure-play DC REITs: NARI dispatch software, Sungrow HVDC/UPS, Kehua UPS, Envicool cooling, CATL backup batteries. MS data: hyperscaler capex <strong>+57% YoY 2026E</strong>; global DC capacity 23% CAGR through 2030.</div>
+
+        <div class="chart-container short" style="margin-bottom:18px">
+          <div class="chart-title">Global AIDC power demand · TWh</div>
+          <div class="chart-sub">SOURCE: JEFFERIES NOV 2025 · 2× BY 2030 — JAPAN-EQUIVALENT</div>
+          <canvas id="chart-aidc"></canvas>
+        </div>
+
+        <table class="name-table">
+          <thead><tr><th>Name</th><th>Role in the chain</th><th>Torque · OL / MS / RR</th><th>Bottleneck pick</th></tr></thead>
+          <tbody>
+          <tr><td class="name-cell"><strong>GDS Holdings</strong><span class="tkr">9698.HK</span></td><td class="role-cell">China DC REIT-style operator. Direct demand-side beneficiary; power infrastructure is procured, not produced.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+          </td><td class="pick-cell">Demand-side</td></tr>
+          <tr><td class="name-cell"><strong>Beijing Sinnet</strong><span class="tkr">300383 CH</span></td><td class="role-cell">A-share DC operator; AWS partnership. Demand-side play.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Demand-side</td></tr>
+          <tr><td class="name-cell"><strong>Inspur</strong><span class="tkr">000977 CH</span></td><td class="role-cell">Server + AI infrastructure. Adjacent rather than direct power-stack supplier.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span><span class="t-dot off"></span></span><span class="torque-num">3</span></div>
+          </td><td class="pick-cell">Adjacent</td></tr>
+          <tr><td class="name-cell"><strong>Sungrow · Kehua · NARI · Envicool · CATL</strong><span class="tkr">cross-cutters</span></td><td class="role-cell">The <span class="acc">real AIDC torque sits in suppliers, not operators</span>. See §Cross-Thesis Map for how multiple layers compound.</td><td class="torque-cell">
+            <div class="torque-row"><span class="torque-label">OL</span><span class="torque-dots"><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot ol"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+            <div class="torque-row"><span class="torque-label">MS</span><span class="torque-dots"><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span><span class="t-dot ms"></span></span><span class="torque-num">5</span></div>
+            <div class="torque-row"><span class="torque-label">RR</span><span class="torque-dots"><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot rr"></span><span class="t-dot off"></span></span><span class="torque-num">4</span></div>
+          </td><td class="pick-cell"><span class="star">★ SUPPLY-SIDE</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="bottlenecks">
+  <div class="wrap">
+    <div class="section-kicker">The 5 Bottlenecks · Severity Matrix</div>
+    <h2 class="section-title">Where the supercycle gates — and when each break is dated.</h2>
+    <p class="section-subtitle">Each bottleneck is scored on four dimensions of severity: <strong>Capacity</strong> (physical factory output), <strong>Tech</strong> (engineering not yet solved at scale), <strong>Policy</strong> (approvals / tariffs gate the build), <strong>Capital</strong> (capex commitment risk). Severity from <span style="color:var(--bull)">low</span> through <span style="color:var(--warn)">moderate</span> to <span style="color:var(--bear)">extreme</span>. "Catalyst Break" is the milestone after which the constraint visibly relaxes.</p>
+
+    <div class="bn-matrix">
+      <div class="bn-matrix-h">Bottleneck</div>
+      <div class="bn-matrix-h">Capacity</div>
+      <div class="bn-matrix-h">Tech</div>
+      <div class="bn-matrix-h">Policy</div>
+      <div class="bn-matrix-h">Capital</div>
+      <div class="bn-matrix-h">Catalyst Break</div>
+
+      <div class="bn-matrix-row" id="bn-1" style="display:contents">
+        <div class="bn-matrix-c bn-row-title"><strong>#1 · High-voltage 4500V IGBTs</strong><span class="sub">Pure play: Starpower · cross-bene: NARI in-house</span></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s4"></span><span class="sev-bar s4"></span><span class="sev-bar s4"></span><span class="sev-bar s4"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s5"></span><span class="sev-bar s5"></span><span class="sev-bar s5"></span><span class="sev-bar s5"></span><span class="sev-bar s5"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s2"></span><span class="sev-bar s2"></span><span class="sev-bar"></span><span class="sev-bar"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c catalyst-cell">2H 2026<br>NARI 4500V mass-prod</div>
+      </div>
+
+      <div class="bn-matrix-row" id="bn-2" style="display:contents">
+        <div class="bn-matrix-c bn-row-title"><strong>#2 · UHV converter valves + GIS</strong><span class="sub">Quality: NARI · Beta: XJ, Pinggao</span></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s2"></span><span class="sev-bar s2"></span><span class="sev-bar"></span><span class="sev-bar"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s5"></span><span class="sev-bar s5"></span><span class="sev-bar s5"></span><span class="sev-bar s5"></span><span class="sev-bar s5"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c catalyst-cell">2026<br>5 UHV AC + 4 DC approvals</div>
+      </div>
+
+      <div class="bn-matrix-row" id="bn-3" style="display:contents">
+        <div class="bn-matrix-c bn-row-title"><strong>#3 · Grid-forming inverters + DC power</strong><span class="sub">Cleanest: Sungrow · Adjacent: Kehua</span></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s4"></span><span class="sev-bar s4"></span><span class="sev-bar s4"></span><span class="sev-bar s4"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c catalyst-cell">2025–2026<br>Sungrow PowerTitan 3.0 ramp</div>
+      </div>
+
+      <div class="bn-matrix-row" id="bn-4" style="display:contents">
+        <div class="bn-matrix-c bn-row-title"><strong>#4 · Submarine HVDC cables</strong><span class="sub">Cleanest: Hengtong · Pure-play: Orient</span></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s5"></span><span class="sev-bar s5"></span><span class="sev-bar s5"></span><span class="sev-bar s5"></span><span class="sev-bar s5"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s2"></span><span class="sev-bar s2"></span><span class="sev-bar"></span><span class="sev-bar"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c catalyst-cell">2026–2028<br>Offshore-wind tender flow</div>
+      </div>
+
+      <div class="bn-matrix-row" id="bn-5" style="display:contents">
+        <div class="bn-matrix-c bn-row-title"><strong>#5 · AIDC power infrastructure</strong><span class="sub">Cross-cutters: NARI, Sungrow, Kehua, CATL, Envicool</span></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s4"></span><span class="sev-bar s4"></span><span class="sev-bar s4"></span><span class="sev-bar s4"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar s3"></span><span class="sev-bar"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s2"></span><span class="sev-bar s2"></span><span class="sev-bar"></span><span class="sev-bar"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c"><div class="severity-bars"><span class="sev-bar s4"></span><span class="sev-bar s4"></span><span class="sev-bar s4"></span><span class="sev-bar s4"></span><span class="sev-bar"></span></div></div>
+        <div class="bn-matrix-c catalyst-cell">2026–2030<br>Hyperscaler capex +57% '26</div>
+      </div>
+    </div>
+
+    <div class="spotlight"><strong>Reading the matrix:</strong> Bottleneck #1 (4500V IGBT) is gated by <em>tech</em>, not policy. Bottleneck #2 (UHV CV+GIS) is the inverse — gated by <em>policy</em>, not capacity. Bottleneck #4 (submarine HVDC) is the only one gated by <em>physical capacity</em> — the cleanest supply-demand mismatch in the chain. Bottleneck #5 (AIDC) is the only one gated by <em>capital</em> intensity — hyperscaler capex commitments swing the entire downstream pull.<span class="src">— Synthesis · CLSA, Jefferies, Citi, MS, UBS, AlphaSense</span></div>
+  </div>
+</section>
+
+<section id="picks">
+  <div class="wrap">
+    <div class="section-kicker">Top Picks · Head-to-Head</div>
+    <h2 class="section-title">Six names, six theses, one comparison table.</h2>
+    <p class="section-subtitle">Cleanest expression of each bottleneck. Numbers from broker target prices in the source PDFs. Where multiple brokers cover, the table shows the highest-conviction (Buy/OW) house TP and implied upside vs latest spot.</p>
+
+    <div class="h2h-grid">
+      <div class="h2h-card star">
+        <div class="h2h-tag">★ BOTTLENECK #1</div>
+        <div class="h2h-name">Starpower</div>
+        <div class="h2h-tkr">603290 CH</div>
+        <div class="h2h-row"><span class="l">Layer</span><span class="v">L1 · Power Semis</span></div>
+        <div class="h2h-row"><span class="l">Bottleneck</span><span class="v gold">#1 · 4500V IGBT</span></div>
+        <div class="h2h-row"><span class="l">Torque OL/MS/RR</span><span class="v">5 / 4 / 5</span></div>
+        <div class="h2h-row"><span class="l">Margin profile</span><span class="v">High op-lev (fab)</span></div>
+        <div class="h2h-row"><span class="l">Re-rating story</span><span class="v bull">Import substitution</span></div>
+        <div class="h2h-row"><span class="l">Catalyst</span><span class="v gold">2H26 ramp</span></div>
+      </div>
+
+      <div class="h2h-card star">
+        <div class="h2h-tag">★ BOTTLENECK #2 (QUALITY)</div>
+        <div class="h2h-name">NARI Tech</div>
+        <div class="h2h-tkr">600406 CH</div>
+        <div class="h2h-row"><span class="l">Layer</span><span class="v">L2 + L3</span></div>
+        <div class="h2h-row"><span class="l">UHV CV share</span><span class="v">47% (CLSA)</span></div>
+        <div class="h2h-row"><span class="l">Highest TP (UBS)</span><span class="v bull">¥42.00 · +58%</span></div>
+        <div class="h2h-row"><span class="l">Lowest TP (CLSA)</span><span class="v">¥27.00 · +17%</span></div>
+        <div class="h2h-row"><span class="l">2026E Rev (UBS)</span><span class="v">¥78bn · +13%</span></div>
+        <div class="h2h-row"><span class="l">Overseas 2025</span><span class="v bull">+84% YoY</span></div>
+      </div>
+
+      <div class="h2h-card">
+        <div class="h2h-tag">★ BOTTLENECK #2 (BETA)</div>
+        <div class="h2h-name">XJ Electric</div>
+        <div class="h2h-tkr">000400 CH</div>
+        <div class="h2h-row"><span class="l">Layer</span><span class="v">L2 + L3</span></div>
+        <div class="h2h-row"><span class="l">UHV CV share</span><span class="v">22% (#2)</span></div>
+        <div class="h2h-row"><span class="l">2024 orders</span><span class="v">¥24bn · +9%</span></div>
+        <div class="h2h-row"><span class="l">Citi TP</span><span class="v bull">¥29.00 · +35%</span></div>
+        <div class="h2h-row"><span class="l">MS PT</span><span class="v">¥32.18 (EW)</span></div>
+        <div class="h2h-row"><span class="l">Flex-DC NP/line</span><span class="v gold">¥150m</span></div>
+      </div>
+
+      <div class="h2h-card">
+        <div class="h2h-tag">★ BOTTLENECK #2 (BETA)</div>
+        <div class="h2h-name">Pinggao</div>
+        <div class="h2h-tkr">600312 CH</div>
+        <div class="h2h-row"><span class="l">Layer</span><span class="v">L2 · Heavy Eq</span></div>
+        <div class="h2h-row"><span class="l">1000kV GIS share</span><span class="v">~40% (#1)</span></div>
+        <div class="h2h-row"><span class="l">MS PT</span><span class="v">¥27.85 (OW)</span></div>
+        <div class="h2h-row"><span class="l">Citi TP</span><span class="v bull">¥21.00 · +28%</span></div>
+        <div class="h2h-row"><span class="l">NP per UHV AC</span><span class="v gold">¥131m</span></div>
+        <div class="h2h-row"><span class="l">Owner</span><span class="v">CEE 41%</span></div>
+      </div>
+
+      <div class="h2h-card star">
+        <div class="h2h-tag">★ BOTTLENECK #3</div>
+        <div class="h2h-name">Sungrow</div>
+        <div class="h2h-tkr">300274 CH</div>
+        <div class="h2h-row"><span class="l">Layer</span><span class="v">L4 + L5 + L8</span></div>
+        <div class="h2h-row"><span class="l">Global inverter</span><span class="v">~30% share</span></div>
+        <div class="h2h-row"><span class="l">BESS integrator</span><span class="v bull">#1 · 14% share</span></div>
+        <div class="h2h-row"><span class="l">CLSA TP</span><span class="v bull">¥86 · +54%</span></div>
+        <div class="h2h-row"><span class="l">Jefferies TP</span><span class="v bull">¥234</span></div>
+        <div class="h2h-row"><span class="l">ESS '26E</span><span class="v gold">44.5 GWh</span></div>
+      </div>
+
+      <div class="h2h-card star">
+        <div class="h2h-tag">★ BOTTLENECK #4</div>
+        <div class="h2h-name">Hengtong</div>
+        <div class="h2h-tkr">600487 CH</div>
+        <div class="h2h-row"><span class="l">Layer</span><span class="v">L2 · Submarine</span></div>
+        <div class="h2h-row"><span class="l">Capacity</span><span class="v bear">Supply-constrained</span></div>
+        <div class="h2h-row"><span class="l">Driver</span><span class="v">Offshore wind</span></div>
+        <div class="h2h-row"><span class="l">Read-through</span><span class="v gold">Mingyang</span></div>
+        <div class="h2h-row"><span class="l">Catalyst</span><span class="v gold">2026–28 tenders</span></div>
+        <div class="h2h-row"><span class="l">Re-rating</span><span class="v bull">Cable scarcity</span></div>
+      </div>
+    </div>
+
+    <div class="chart-grid-2">
+      <div class="chart-container">
+        <div class="chart-title">NARI Technology — broker target prices</div>
+        <div class="chart-sub">SPOT ¥26.62 · UBS HIGH ¥42 · CLSA LOW ¥27</div>
+        <canvas id="chart-nari-brokers"></canvas>
+      </div>
+      <div class="chart-container">
+        <div class="chart-title">Top picks — implied upside %</div>
+        <div class="chart-sub">CLEANEST PLAY PER BOTTLENECK · BROKER TP VS SPOT</div>
+        <canvas id="chart-picks-upside"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="cross">
+  <div class="wrap">
+    <div class="section-kicker">Cross-Thesis Map</div>
+    <h2 class="section-title">Four names pulled by multiple layers — at once.</h2>
+    <p class="section-subtitle">A name is a cross-thesis bet if more than one of the eight layers tugs on it. Cross-thesis names compound: when any one tug accelerates, the multiple expands ahead of EPS — that's how Sungrow re-rated 2022→2023 and how CLSA bridges to ¥86.</p>
+
+    <div class="cross-grid">
+      <div class="cross-card">
+        <div class="cross-name">Sungrow</div>
+        <div class="cross-tkr">300274 CH · L4 home, four-layer pull</div>
+        <div class="cross-pulls">
+          <div class="cross-pull"><span class="ltag">L4</span><span class="pdesc">PV inverter ~30% global share</span><span class="pkpi">212 GW '26E</span></div>
+          <div class="cross-pull"><span class="ltag">L5</span><span class="pdesc">#1 BESS integrator · 14% share</span><span class="pkpi">44.5 GWh '26E</span></div>
+          <div class="cross-pull"><span class="ltag">L6</span><span class="pdesc">Direct solar+wind tailwind</span><span class="pkpi">3,600 GW '30</span></div>
+          <div class="cross-pull"><span class="ltag">L8</span><span class="pdesc">HVDC + SST + PSU into hyperscalers</span><span class="pkpi">+57% capex</span></div>
+        </div>
+        <div class="cross-thesis">Three growth pillars compound. CLSA target ¥86 (+54%); Jefferies ¥234 (BUY).</div>
+      </div>
+
+      <div class="cross-card">
+        <div class="cross-name">NARI Technology</div>
+        <div class="cross-tkr">600406 CH · L2/L3 home, four-layer pull</div>
+        <div class="cross-pulls">
+          <div class="cross-pull"><span class="ltag">L1</span><span class="pdesc">In-house 4500V IGBT mass-prod 2H26</span><span class="pkpi">¥12.6bn TAM</span></div>
+          <div class="cross-pull"><span class="ltag">L2</span><span class="pdesc">~47% UHV converter valve share</span><span class="pkpi">¥287m NP/line</span></div>
+          <div class="cross-pull"><span class="ltag">L3</span><span class="pdesc">"Central Nervous System" — 46% digitalisation</span><span class="pkpi">30% GPM</span></div>
+          <div class="cross-pull"><span class="ltag">L8</span><span class="pdesc">AIDC white paper · State Grid DC sales</span><span class="pkpi">Capex 2× '26</span></div>
+        </div>
+        <div class="cross-thesis">The most diversified torque vehicle on the board. UBS ¥42 (+58%) is the high end.</div>
+      </div>
+
+      <div class="cross-card">
+        <div class="cross-name">Kehua Data</div>
+        <div class="cross-tkr">002335 CH · L4 home, two-layer pull</div>
+        <div class="cross-pulls">
+          <div class="cross-pull"><span class="ltag">L4</span><span class="pdesc">PCS · "best-positioned after Sungrow" — Jefferies</span><span class="pkpi">25–30% ESS cost</span></div>
+          <div class="cross-pull"><span class="ltag">L5</span><span class="pdesc">PCS attach on BESS integration</span><span class="pkpi">851 GWh '30</span></div>
+          <div class="cross-pull"><span class="ltag">L8</span><span class="pdesc">AIDC UPS — incumbent supplier</span><span class="pkpi">950 TWh '30</span></div>
+        </div>
+        <div class="cross-thesis">Cleanest AIDC-UPS+PCS combo. Less broker coverage = more re-rating room.</div>
+      </div>
+
+      <div class="cross-card">
+        <div class="cross-name">CATL</div>
+        <div class="cross-tkr">300750 CH · L5 home, three-layer pull</div>
+        <div class="cross-pulls">
+          <div class="cross-pull"><span class="ltag">L5</span><span class="pdesc">#1 cell · 30.5% global share · 900 GWh '26</span><span class="pkpi">+40% ESS '26</span></div>
+          <div class="cross-pull"><span class="ltag">L6</span><span class="pdesc">Renewables-pair storage mandate readthrough</span><span class="pkpi">350 GWh CN '30</span></div>
+          <div class="cross-pull"><span class="ltag">L8</span><span class="pdesc">Hyperscaler BESS backup primary-power</span><span class="pkpi">35.5 GWh '30</span></div>
+        </div>
+        <div class="cross-thesis">Scale already enormous — torque sits in ESS mix overtaking EV. ROIC 20% by 2026E.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="risks">
+  <div class="wrap">
+    <div class="section-kicker">Risk Map &amp; Catalyst Timeline</div>
+    <h2 class="section-title">What kills the thesis — and the dated milestones to watch.</h2>
+    <p class="section-subtitle">The supercycle is anchored on three structural forces: Document-136 marketisation, the Rmb4trn 15th-FYP commitment, and AIDC's new-demand pull. Each can fade. The catalyst column on the right is the calendar to monitor.</p>
+
+    <div class="risk-grid">
+      <div class="risk-card">
+        <div class="risk-h"><h4>UHV approvals slower than expected</h4><span class="risk-level high">High</span></div>
+        <p>CLSA flags this as the key downside risk to NARI/Pinggao/XJ — 2025 UHV construction was the slow leg. Five UHV AC + four DC approvals expected in 2026; any slip pushes the cycle out 12 months.</p>
+      </div>
+      <div class="risk-card">
+        <div class="risk-h"><h4>Smart-grid GPM compression</h4><span class="risk-level high">High</span></div>
+        <p>NARI's smart-grid GPM fell -2.93ppt to 30.34% (FY24); CICC cut 2026E revenue +13% but trimmed NP -8.2%. Centralised procurement and mix shift to lower-margin clean-energy EPC keep compressing margins.</p>
+      </div>
+      <div class="risk-card med">
+        <div class="risk-h"><h4>4500V IGBT ramp slips</h4><span class="risk-level med">Med</span></div>
+        <p>Starpower thesis and NARI flex-DC margin pool both depend on domestic 4500V IGBT mass-production by 2H26. Yield issues at 4500V/3000A could push commercial deliveries into 2027.</p>
+      </div>
+      <div class="risk-card med">
+        <div class="risk-h"><h4>Trump tariff escalation on Sungrow</h4><span class="risk-level med">Med</span></div>
+        <p>US is ~10% of Sungrow inverter shipments and ~30% of ESS shipments (9M24). 54% tariff (+India 26%, Thailand 36%) creates US cost-parity threshold; ¥4.9bn GDR for overseas factories partially de-risks.</p>
+      </div>
+      <div class="risk-card med">
+        <div class="risk-h"><h4>State Grid dependency · NARI</h4><span class="risk-level med">Med</span></div>
+        <p>>60% of NARI's revenue from SGCC. UK National Grid stripped NARI components in 2023 on cybersecurity grounds — a precedent that constrains Western expansion at the high-multiple end of the SOTP.</p>
+      </div>
+      <div class="risk-card low">
+        <div class="risk-h"><h4>BESS pricing reset</h4><span class="risk-level low">Low</span></div>
+        <p>Document 136 ended mandatory storage pairing — risk to volume, but Jefferies shows IRR ≥15% across six provinces post-policy; market-driven demand absorbs the slack. LFP cell price recovered since July 2025.</p>
+      </div>
+    </div>
+
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="tl-date">Q4 2025 / 1H 2026 — Already happened</div>
+        <div class="tl-h">Document 136 + NARI IGBT grid-connection</div>
+        <div class="tl-p">NDRC ended mandatory storage pairing (9 Feb 2025); renewables pricing marketised after 1 Jun 2025. NARI completed 500-600 grid-connection tests of 4500V/3000A IGBTs in 2H25.<span class="src">CLSA, MS Summit feedback</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="tl-date">2H 2026 — KEY CATALYST</div>
+        <div class="tl-h">NARI 4500V IGBT commercial application</div>
+        <div class="tl-p">NARI plans mass-production of high-voltage 4500V/3000A IGBTs in 2H26. 5000A launched; 6500A on-site testing. Triggers margin uplift on every subsequent flex-DC UHV line.<span class="src">CLSA Apr 2025; MS Summit Apr 2026</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="tl-date">2026 — KEY CATALYST</div>
+        <div class="tl-h">5 UHV AC + 4 UHV DC line approvals</div>
+        <div class="tl-p">Pipeline: Shaanxi-Henan (already approved), W Inner Mongolia-BTH, Hobq-Shanghai, Badain Jaran-Sichuan, Qinghai-Guangxi. Each project ≈ ¥20-30bn, with ~¥1.5bn flex-DC converter-station equipment.<span class="src">AlphaSense, CICC, CLSA</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="tl-date">FY 2026</div>
+        <div class="tl-h">UHV investment +39% to ¥135bn</div>
+        <div class="tl-p">CLSA forecast 2026E UHV investment ¥135bn vs ¥97.5bn 2025E (+39% YoY). UHV rises to 18% of total grid spend. Total China grid +12% YoY.<span class="src">CLSA Apr 2025</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="tl-date">FY 2026</div>
+        <div class="tl-h">Hyperscaler capex +57% YoY</div>
+        <div class="tl-p">MS US tech team: +57% capex pull through into China AIDC orders. Triggers BESS, UPS, dispatch, transformer demand pull — see Cross-Thesis map.<span class="src">MS Apr 2026</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="tl-date">2026–2030 — Structural</div>
+        <div class="tl-h">15th-FYP grid capex ¥4trn</div>
+        <div class="tl-p">State Grid commits to ~¥4trn FY26-30, +40% vs prior 5y. Distribution capex 10% CAGR, transmission 6.6% CAGR. Frames the multi-year terminal-value bridge for every L2/L3 name.<span class="src">MS Apr 2026</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="tl-date">2030 — Endpoint</div>
+        <div class="tl-h">Global AIDC 950 TWh · global ESS 851 GWh</div>
+        <div class="tl-p">AIDC 2× to Japan-equivalent annual usage. China ESS 350 GWh — ~40% of global utility-scale. Hyperscaler BESS demand 1.8 → 35.5 GWh. The end-state every name is discounting back to today.<span class="src">Jefferies Nov 2025</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p style="color:var(--text-1);font-weight:600">China Power Supercycle · Value Chain Dashboard · 30 names · 8 layers · 5 bottlenecks</p>
+    <p style="margin-top:6px">Built first-principles for readers with zero prior knowledge of China's grid, UHV transmission, IGBTs, or the L1–L8 industry stack. Every figure here is source-attributable to one of the broker PDFs cited below.</p>
+    <div class="sources-row">
+      <span>CLSA · 10 Apr 2025</span><span>Citi · 6 May 2025</span><span>Jefferies · 2 Nov 2025 · 7 May 2026</span><span>UBS · 29 Apr 2026</span><span>CICC · 1 May 2026</span><span>Morgan Stanley · 7+16+29 Apr 2026</span><span>AlphaSense · 13 May 2026</span><span>HSBC · cited in AlphaSense</span><span>Huatai · cited in AlphaSense</span>
+    </div>
+    <p class="src">For institutional research purposes. Not investment advice. All target prices, market shares and forecasts source-attributed to the broker reports above as of May 2026. Verify all figures against current source material before use. Companion to <a href="https://juankhye.github.io/nari-technology-dashboard/" style="color:var(--accent);text-decoration:none">NARI Technology · 600406 CH single-name dashboard</a>.</p>
+  </div>
+</footer>
+
+<script>
+// ---------- Smooth scroll w/ nav offset ----------
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{
+    const t=document.querySelector(a.getAttribute('href'));
+    if(t){e.preventDefault();window.scrollTo({top:t.offsetTop-70,behavior:'smooth'});}
+  });
+});
+
+// ---------- Animated counters ----------
+function animateCounter(el){
+  const target=parseFloat(el.dataset.counter);
+  const suffix=el.dataset.suffix||'';
+  const unit=el.querySelector('.stat-unit')?el.querySelector('.stat-unit').outerHTML:'';
+  const isInt=target%1===0;
+  const duration=1400,start=performance.now();
+  function tick(now){
+    const p=Math.min((now-start)/duration,1);
+    const eased=1-Math.pow(1-p,3);
+    const cur=target*eased;
+    el.innerHTML=(isInt?Math.round(cur):cur.toFixed(1))+suffix+unit;
+    if(p<1)requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+const counterObs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){animateCounter(e.target);counterObs.unobserve(e.target);}});},{threshold:0.3});
+document.querySelectorAll('[data-counter]').forEach(c=>counterObs.observe(c));
+
+// ---------- Bar-fill animations ----------
+const barObs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.style.width=parseFloat(e.target.dataset.bar)+'%';barObs.unobserve(e.target);}});},{threshold:0.2});
+document.querySelectorAll('[data-bar]').forEach(b=>barObs.observe(b));
+
+// ---------- Chart.js defaults ----------
+Chart.defaults.font.family="'Inter',sans-serif";
+Chart.defaults.color='#8b97b8';
+Chart.defaults.plugins.legend.labels.color='#c9d3eb';
+Chart.defaults.plugins.legend.labels.font={family:"'Inter'",size:11,weight:'500'};
+Chart.defaults.plugins.tooltip.backgroundColor='rgba(11,16,32,0.98)';
+Chart.defaults.plugins.tooltip.borderColor='rgba(0,217,255,0.5)';
+Chart.defaults.plugins.tooltip.borderWidth=1;
+Chart.defaults.plugins.tooltip.padding=12;
+Chart.defaults.plugins.tooltip.titleColor='#fff';
+Chart.defaults.plugins.tooltip.bodyColor='#c9d3eb';
+Chart.defaults.plugins.tooltip.titleFont={weight:'700'};
+const gridX={color:'rgba(120,160,240,0.06)',display:true};
+const gridY={color:'rgba(120,160,240,0.06)',display:true};
+
+// ---------- Helper: build chart on intersect (avoid pre-DOM-paint races) ----------
+const chartObs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const id=e.target.id;if(typeof window['build_'+id]==='function'){window['build_'+id](e.target);chartObs.unobserve(e.target);}}});},{threshold:0.1});
+document.querySelectorAll('canvas[id^="chart-"]').forEach(c=>chartObs.observe(c));
+
+// ---------- Chart: capex bridge 14th vs 15th FYP ----------
+window['build_chart-capex']=(el)=>{new Chart(el,{type:'bar',data:{labels:['14th FYP (2021-25E)','15th FYP (2026-30E)'],datasets:[{label:'UHV transmission',data:[0.55,0.95],backgroundColor:'rgba(0,217,255,0.85)',borderColor:'#00d9ff',borderWidth:1.5,borderRadius:6,stack:'s1'},{label:'Backbone transmission',data:[1.05,1.35],backgroundColor:'rgba(167,139,250,0.75)',borderColor:'#a78bfa',borderWidth:1.5,borderRadius:6,stack:'s1'},{label:'Distribution',data:[1.20,1.55],backgroundColor:'rgba(52,211,153,0.75)',borderColor:'#34d399',borderWidth:1.5,borderRadius:6,stack:'s1'},{label:'Other',data:[0.20,0.15],backgroundColor:'rgba(91,103,137,0.55)',borderColor:'#5b6789',borderWidth:1.5,borderRadius:6,stack:'s1'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{footer:t=>'Σ ¥'+t.reduce((s,x)=>s+x.parsed.y,0).toFixed(2)+'trn'}}},scales:{x:{stacked:true,grid:gridX,ticks:{font:{weight:'700',size:11}}},y:{stacked:true,grid:gridY,ticks:{callback:v=>'¥'+v+'trn',font:{family:"'JetBrains Mono'",size:10}}}}}});};
+
+// ---------- Chart: UHV investment trajectory ----------
+window['build_chart-uhv']=(el)=>{new Chart(el,{type:'bar',data:{labels:['2020','2021','2022','2023','2024A','2025E','2026E'],datasets:[{label:'UHV investment (¥bn)',data:[35,42,55,68,98,97.5,135],backgroundColor:(ctx)=>{const v=ctx.parsed.y;if(v>=130)return 'rgba(0,217,255,0.95)';if(v>=95)return 'rgba(0,217,255,0.75)';return 'rgba(120,160,240,0.45)';},borderColor:'#00d9ff',borderWidth:1.5,borderRadius:6,yAxisID:'y'},{label:'YoY % (line)',type:'line',data:[null,20,31,24,44,-0.5,38.5],borderColor:'#ffb84d',backgroundColor:'rgba(255,184,77,0.15)',borderWidth:2,tension:0.35,pointRadius:4,pointBackgroundColor:'#ffb84d',yAxisID:'y1'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.dataset.yAxisID==='y1'?c.parsed.y+'%':'¥'+c.parsed.y+'bn')}}},scales:{x:{grid:gridX},y:{position:'left',grid:gridY,ticks:{callback:v=>'¥'+v+'bn',font:{family:"'JetBrains Mono'",size:10}}},y1:{position:'right',grid:{display:false},ticks:{callback:v=>v+'%',font:{family:"'JetBrains Mono'",size:10}}}}}});};
+
+// ---------- Chart: 2024 SGCC UHV CV tender share ----------
+window['build_chart-cv']=(el)=>{new Chart(el,{type:'doughnut',data:{labels:['NARI','XJ Electric','China XD','Hitachi'],datasets:[{data:[47,22,21,10],backgroundColor:['#00d9ff','#a78bfa','#34d399','#5b6789'],borderColor:'#0b1020',borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{padding:10,boxWidth:10,boxHeight:10}},tooltip:{callbacks:{label:c=>c.label+': '+c.parsed+'%'}}}}});};
+
+// ---------- Chart: 1000kV GIS share ----------
+window['build_chart-gis']=(el)=>{new Chart(el,{type:'doughnut',data:{labels:['Pinggao','China XD','Hitachi','CNNPC','Shandong PE'],datasets:[{data:[42,22,18,10,8],backgroundColor:['#00d9ff','#a78bfa','#f472b6','#5b6789','#ffb84d'],borderColor:'#0b1020',borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{padding:10,boxWidth:10,boxHeight:10}},tooltip:{callbacks:{label:c=>c.label+': '+c.parsed+'%'}}}}});};
+
+// ---------- Chart: NARI moat ----------
+window['build_chart-nari-moat']=(el)=>{new Chart(el,{type:'bar',data:{labels:['UHV secondary eq.','UHV monitoring','UHV communication','Trans. compensation','UHV converter valve','SGCC digitalisation','Trans. relay protection','Trans. monitoring'],datasets:[{label:'NARI 2024 share (%)',data:[85,73,67,89,47,46,40,26],backgroundColor:(ctx)=>{const v=ctx.parsed.x;if(v>=80)return 'rgba(0,217,255,0.95)';if(v>=50)return 'rgba(0,217,255,0.65)';return 'rgba(167,139,250,0.55)';},borderColor:'#00d9ff',borderWidth:1.5,borderRadius:5}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'Share: '+c.parsed.x+'%'}}},scales:{x:{grid:gridX,ticks:{callback:v=>v+'%',font:{family:"'JetBrains Mono'",size:10}}},y:{grid:{display:false},ticks:{font:{size:10.5}}}}}});};
+
+// ---------- Chart: NARI revenue mix donut ----------
+window['build_chart-nari-mix']=(el)=>{new Chart(el,{type:'doughnut',data:{labels:['Smart Grid','Energy Decarbonization','Energy Digitalization','Industrial IoT'],datasets:[{data:[51,25,20,4],backgroundColor:['#00d9ff','#34d399','#a78bfa','#ffb84d'],borderColor:'#0b1020',borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{padding:10,boxWidth:10,boxHeight:10}},tooltip:{callbacks:{label:c=>c.label+': '+c.parsed+'% · ¥'+(c.parsed*0.662).toFixed(1)+'bn'}}}}});};
+
+// ---------- Chart: Sungrow ESS ----------
+window['build_chart-sungrow-ess']=(el)=>{new Chart(el,{type:'bar',data:{labels:['2021','2022','2023','2024','2025E','2026E'],datasets:[{label:'ESS shipments (GWh)',data:[3,7,10.5,25,34,44.5],backgroundColor:'rgba(0,217,255,0.75)',borderColor:'#00d9ff',borderWidth:1.5,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+' GWh'}}},scales:{x:{grid:gridX},y:{grid:gridY,ticks:{callback:v=>v+'GWh',font:{family:"'JetBrains Mono'",size:10}}}}}});};
+
+// ---------- Chart: Sungrow inverter ----------
+window['build_chart-sungrow-inv']=(el)=>{new Chart(el,{type:'line',data:{labels:['2020','2021','2022','2023','2024','2025E','2026E'],datasets:[{label:'Inverter shipments (GW)',data:[35,47,77,130,160,184,212],borderColor:'#a78bfa',backgroundColor:'rgba(167,139,250,0.18)',borderWidth:2.5,tension:0.35,pointRadius:5,pointBackgroundColor:'#a78bfa',fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+' GW'}}},scales:{x:{grid:gridX},y:{grid:gridY,ticks:{callback:v=>v+'GW',font:{family:"'JetBrains Mono'",size:10}}}}}});};
+
+// ---------- Chart: Global ESS bar ----------
+window['build_chart-ess-global']=(el)=>{new Chart(el,{type:'bar',data:{labels:['2022','2023','2024','2025','2026E','2027E','2028E','2029E','2030E'],datasets:[{label:'China',data:[15.4,40,110,130,170,215,260,305,350],backgroundColor:'rgba(0,217,255,0.8)',borderColor:'#00d9ff',borderWidth:1.5,borderRadius:5,stack:'a'},{label:'USA',data:[14,25,55,75,90,100,105,108,111],backgroundColor:'rgba(167,139,250,0.65)',borderColor:'#a78bfa',borderWidth:1.5,borderRadius:5,stack:'a'},{label:'Europe',data:[10.4,18,35,60,80,98,113,123,130],backgroundColor:'rgba(52,211,153,0.65)',borderColor:'#34d399',borderWidth:1.5,borderRadius:5,stack:'a'},{label:'RoW',data:[10,18,40,60,90,140,180,225,260],backgroundColor:'rgba(255,184,77,0.55)',borderColor:'#ffb84d',borderWidth:1.5,borderRadius:5,stack:'a'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{padding:8,boxWidth:10}},tooltip:{callbacks:{footer:t=>'Σ '+t.reduce((s,x)=>s+x.parsed.y,0)+' GWh'}}},scales:{x:{stacked:true,grid:gridX},y:{stacked:true,grid:gridY,ticks:{callback:v=>v+'GWh',font:{family:"'JetBrains Mono'",size:10}}}}}});};
+
+// ---------- Chart: BESS IRR by province ----------
+window['build_chart-bess-irr']=(el)=>{new Chart(el,{type:'bar',data:{labels:['Inner Mongolia','Gansu','Shandong','Shanxi','Ningxia','Guangdong'],datasets:[{label:'2-hour BESS IRR (%)',data:[28,15,14,11,9,9],backgroundColor:(ctx)=>{const v=ctx.parsed.y;if(v>=20)return 'rgba(52,211,153,0.85)';if(v>=12)return 'rgba(0,217,255,0.75)';return 'rgba(91,103,137,0.55)';},borderColor:'#34d399',borderWidth:1.5,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'IRR: '+c.parsed.y+'%'}}},scales:{x:{grid:gridX,ticks:{font:{size:10}}},y:{grid:gridY,ticks:{callback:v=>v+'%',font:{family:"'JetBrains Mono'",size:10}}}}}});};
+
+// ---------- Chart: AIDC global TWh ----------
+window['build_chart-aidc']=(el)=>{new Chart(el,{type:'line',data:{labels:['2022','2024','2026','2028','2030E'],datasets:[{label:'Global AIDC demand (TWh)',data:[330,465,610,790,950],borderColor:'#00d9ff',backgroundColor:'rgba(0,217,255,0.18)',borderWidth:2.5,tension:0.35,pointRadius:6,pointBackgroundColor:'#00d9ff',fill:true},{label:'Hyperscaler BESS (GWh)',data:[1.8,5.5,12,22,35.5],borderColor:'#ffb84d',backgroundColor:'rgba(255,184,77,0.10)',borderWidth:2,tension:0.35,pointRadius:5,pointBackgroundColor:'#ffb84d',yAxisID:'y1'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y+(c.dataset.yAxisID==='y1'?' GWh':' TWh')}}},scales:{x:{grid:gridX},y:{position:'left',grid:gridY,ticks:{callback:v=>v+'TWh',font:{family:"'JetBrains Mono'",size:10}}},y1:{position:'right',grid:{display:false},ticks:{callback:v=>v+'GWh',font:{family:"'JetBrains Mono'",size:10}}}}}});};
+
+// ---------- Chart: NARI broker target prices ----------
+window['build_chart-nari-brokers']=(el)=>{new Chart(el,{type:'bar',data:{labels:['CLSA','Jefferies','CICC','Citi','MS','HSBC','UBS','Bull (Jef)'],datasets:[{label:'Target Price (¥)',data:[27.00,28.00,29.20,27.50,32.25,36.20,42.00,36.00],backgroundColor:(ctx)=>{const v=ctx.parsed.y;if(v>=40)return 'rgba(52,211,153,0.85)';if(v>=32)return 'rgba(0,217,255,0.75)';return 'rgba(167,139,250,0.55)';},borderColor:'#00d9ff',borderWidth:1.5,borderRadius:6},{label:'Spot ¥26.62',type:'line',data:[26.62,26.62,26.62,26.62,26.62,26.62,26.62,26.62],borderColor:'#f87171',borderWidth:1.5,borderDash:[5,5],pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label+': ¥'+c.parsed.y}}},scales:{x:{grid:gridX,ticks:{font:{size:10}}},y:{grid:gridY,ticks:{callback:v=>'¥'+v,font:{family:"'JetBrains Mono'",size:10}}}}}});};
+
+// ---------- Chart: top picks upside ----------
+window['build_chart-picks-upside']=(el)=>{new Chart(el,{type:'bar',data:{labels:['Sungrow (CLSA)','NARI (UBS)','XJ Electric (Citi)','Pinggao (Citi)','Sieyuan (Citi)','NARI (MS)','NARI (Citi)','NARI (CLSA)'],datasets:[{label:'Upside vs spot (%)',data:[54,58,35,28,23,26,26,17],backgroundColor:(ctx)=>{const v=ctx.parsed.x;if(v>=40)return 'rgba(52,211,153,0.85)';if(v>=25)return 'rgba(0,217,255,0.75)';return 'rgba(167,139,250,0.55)';},borderColor:'#00d9ff',borderWidth:1.5,borderRadius:5}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'+'+c.parsed.x+'% upside'}}},scales:{x:{grid:gridX,ticks:{callback:v=>'+'+v+'%',font:{family:"'JetBrains Mono'",size:10}}},y:{grid:{display:false},ticks:{font:{size:10.5}}}}}});};
+
+// ---------- TradingView widget ----------
+function loadTV(){
+  const s=document.createElement('script');
+  s.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+  s.async=true;
+  s.innerHTML=JSON.stringify({"autosize":true,"symbol":"SSE:600406","interval":"D","timezone":"Asia/Shanghai","theme":"dark","style":"1","locale":"en","enable_publishing":false,"backgroundColor":"rgba(11,16,32,1)","gridColor":"rgba(120,160,240,0.1)","hide_top_toolbar":false,"hide_legend":false,"save_image":false,"calendar":false,"support_host":"https://www.tradingview.com"});
+  document.getElementById('tv-widget').appendChild(s);
+}
+loadTV();
+</script>
+
+</body>
+</html>
+
+
+
+
+
